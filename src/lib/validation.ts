@@ -43,6 +43,10 @@ export const createProjectSchema = z.object({
   status: projectStatusEnum.optional().default('active'),
 });
 
+export const archiveProjectSchema = z.object({
+  archived: z.boolean().optional().default(true),
+});
+
 export const updateProjectSchema = z
   .object({
     code: z

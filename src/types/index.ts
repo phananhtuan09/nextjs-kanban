@@ -13,6 +13,7 @@ export interface Project {
   description: string;
   color: string;
   status: ProjectStatus;
+  archivedAt: string | null;
   createdAt: string;
   updatedAt: string;
 }

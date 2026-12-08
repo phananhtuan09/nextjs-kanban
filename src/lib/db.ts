@@ -28,6 +28,7 @@ export interface ProjectRow {
   description: string;
   color: string;
   status: ProjectStatus;
+  archived_at: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -101,6 +102,7 @@ function initializeSchema(db: Database.Database): void {
       description TEXT NOT NULL DEFAULT '',
       color TEXT NOT NULL DEFAULT '#6366f1',
       status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'paused', 'completed')),
+      archived_at TEXT,
       created_at TEXT NOT NULL DEFAULT (datetime('now')),
       updated_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
@@ -172,6 +174,14 @@ function initializeSchema(db: Database.Database): void {
     CREATE INDEX IF NOT EXISTS idx_comments_task_id ON comments(task_id);
     CREATE INDEX IF NOT EXISTS idx_activities_created_at ON activities(created_at DESC);
   `);
+
+  // Migration nhẹ cho database đã tạo trước khi có tính năng lưu trữ dự án.
+  const projectColumns = db
+    .prepare('PRAGMA table_info(projects)')
+    .all() as Array<{ name: string }>;
+  if (!projectColumns.some((column) => column.name === 'archived_at')) {
+    db.exec('ALTER TABLE projects ADD COLUMN archived_at TEXT');
+  }
 }
 
 export function getDb(): Database.Database {
@@ -218,6 +228,7 @@ export function mapProjectRow(row: ProjectRow): Project {
     description: row.description,
     color: row.color,
     status: row.status,
+    archivedAt: row.archived_at,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };

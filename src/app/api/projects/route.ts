@@ -15,9 +15,16 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const q = (searchParams.get('q') ?? '').trim();
     const statusParam = (searchParams.get('status') ?? '').trim();
+    const archivedParam = (searchParams.get('archived') ?? '').trim();
 
     const conditions: string[] = [];
     const params: Array<string> = [];
+
+    if (archivedParam === '1' || archivedParam === 'true') {
+      conditions.push('p.archived_at IS NOT NULL');
+    } else if (archivedParam !== 'all') {
+      conditions.push('p.archived_at IS NULL');
+    }
 
     if (q) {
       const like = `%${q}%`;

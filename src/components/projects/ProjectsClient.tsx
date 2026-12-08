@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
+  Archive,
+  ArchiveRestore,
   ArrowRight,
   FolderKanban,
   LayoutGrid,
@@ -34,7 +36,9 @@ export function ProjectsClient() {
   const [searchInput, setSearchInput] = useState('');
   const debouncedSearch = useDebounce(searchInput, 250);
   const [statusFilter, setStatusFilter] = useState<FilterStatus>('');
+  const [archivedView, setArchivedView] = useState(false);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [archivingId, setArchivingId] = useState<number | null>(null);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingProject, setEditingProject] = useState<ProjectWithStats | null>(
@@ -50,6 +54,7 @@ export function ProjectsClient() {
         const params = new URLSearchParams();
         if (debouncedSearch.trim()) params.set('q', debouncedSearch.trim());
         if (statusFilter) params.set('status', statusFilter);
+        if (archivedView) params.set('archived', '1');
 
         const data = await apiFetch<ProjectWithStats[]>(
           `/api/projects?${params.toString()}`,
@@ -69,7 +74,7 @@ export function ProjectsClient() {
         setLoading(false);
       }
     },
-    [debouncedSearch, statusFilter, toast]
+    [debouncedSearch, statusFilter, archivedView, toast]
   );
 
   useEffect(() => {
@@ -77,6 +82,7 @@ export function ProjectsClient() {
     const params = new URLSearchParams();
     if (debouncedSearch.trim()) params.set('q', debouncedSearch.trim());
     if (statusFilter) params.set('status', statusFilter);
+    if (archivedView) params.set('archived', '1');
 
     apiFetch<ProjectWithStats[]>(`/api/projects?${params.toString()}`, {
       signal: controller.signal,
@@ -106,7 +112,36 @@ export function ProjectsClient() {
       controller.abort();
       window.removeEventListener('pulseboard:data-changed', onChanged);
     };
-  }, [debouncedSearch, statusFilter, toast, loadProjects]);
+  }, [debouncedSearch, statusFilter, archivedView, toast, loadProjects]);
+
+  const handleArchiveToggle = async (
+    project: ProjectWithStats,
+    archived: boolean
+  ) => {
+    setArchivingId(project.id);
+    try {
+      await apiFetch(`/api/projects/${project.id}/archive`, {
+        method: 'POST',
+        body: JSON.stringify({ archived }),
+      });
+      toast.success(
+        archived
+          ? `Đã lưu trữ dự án "${project.name}"`
+          : `Đã khôi phục dự án "${project.name}"`
+      );
+      await loadProjects();
+    } catch (error) {
+      toast.error(
+        error instanceof ApiError
+          ? error.message
+          : archived
+            ? 'Không thể lưu trữ dự án'
+            : 'Không thể khôi phục dự án'
+      );
+    } finally {
+      setArchivingId(null);
+    }
+  };
 
   const handleDeleteConfirm = async () => {
     if (!deletingProject) return;
@@ -177,6 +212,32 @@ export function ProjectsClient() {
               {tab.label}
             </button>
           ))}
+
+          <div className="ml-1 flex items-center gap-1 border-l border-slate-200 pl-2 dark:border-slate-700">
+            <button
+              type="button"
+              onClick={() => setArchivedView(false)}
+              className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                !archivedView
+                  ? 'bg-slate-800 text-white dark:bg-slate-200 dark:text-slate-900'
+                  : 'text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'
+              }`}
+            >
+              Đang hoạt động
+            </button>
+            <button
+              type="button"
+              onClick={() => setArchivedView(true)}
+              className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                archivedView
+                  ? 'bg-slate-800 text-white dark:bg-slate-200 dark:text-slate-900'
+                  : 'text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'
+              }`}
+            >
+              <Archive className="h-3.5 w-3.5" />
+              Lưu trữ
+            </button>
+          </div>
         </div>
 
         <div className="flex items-center gap-2">
@@ -251,8 +312,32 @@ export function ProjectsClient() {
                       {project.code}
                     </span>
                     <ProjectStatusBadge status={project.status} />
+                    {project.archivedAt && (
+                      <span className="rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
+                        Đã lưu trữ
+                      </span>
+                    )}
                   </div>
                   <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      disabled={archivingId === project.id}
+                      onClick={() =>
+                        handleArchiveToggle(project, !project.archivedAt)
+                      }
+                      aria-label={
+                        project.archivedAt
+                          ? `Khôi phục dự án ${project.name}`
+                          : `Lưu trữ dự án ${project.name}`
+                      }
+                      className="rounded-lg p-1.5 text-slate-400 hover:bg-amber-50 hover:text-amber-600 disabled:opacity-50 dark:hover:bg-amber-950/60 dark:hover:text-amber-400"
+                    >
+                      {project.archivedAt ? (
+                        <ArchiveRestore className="h-3.5 w-3.5" />
+                      ) : (
+                        <Archive className="h-3.5 w-3.5" />
+                      )}
+                    </button>
                     <button
                       type="button"
                       onClick={() => openEditModal(project)}
@@ -357,7 +442,14 @@ export function ProjectsClient() {
                       </div>
                     </td>
                     <td className="px-4 py-3.5">
-                      <ProjectStatusBadge status={project.status} />
+                      <div className="flex items-center gap-1.5">
+                        <ProjectStatusBadge status={project.status} />
+                        {project.archivedAt && (
+                          <span className="rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
+                            Đã lưu trữ
+                          </span>
+                        )}
+                      </div>
                     </td>
                     <td className="px-4 py-3.5">
                       <div className="flex w-40 items-center gap-2">
@@ -386,6 +478,25 @@ export function ProjectsClient() {
                         >
                           Kanban
                         </Link>
+                        <button
+                          type="button"
+                          disabled={archivingId === project.id}
+                          onClick={() =>
+                            handleArchiveToggle(project, !project.archivedAt)
+                          }
+                          aria-label={
+                            project.archivedAt
+                              ? `Khôi phục ${project.name}`
+                              : `Lưu trữ ${project.name}`
+                          }
+                          className="rounded-lg p-1.5 text-slate-400 hover:bg-amber-50 hover:text-amber-600 disabled:opacity-50 dark:hover:bg-amber-950/60 dark:hover:text-amber-400"
+                        >
+                          {project.archivedAt ? (
+                            <ArchiveRestore className="h-3.5 w-3.5" />
+                          ) : (
+                            <Archive className="h-3.5 w-3.5" />
+                          )}
+                        </button>
                         <button
                           type="button"
                           onClick={() => openEditModal(project)}
