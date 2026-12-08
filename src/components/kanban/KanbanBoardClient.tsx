@@ -65,6 +65,8 @@ export function KanbanBoardClient({ projectId }: { projectId: number }) {
   // Inline column quick-add state
   const [addingColumn, setAddingColumn] = useState<TaskStatus | null>(null);
   const [inlineTitle, setInlineTitle] = useState('');
+  const [inlinePriority, setInlinePriority] = useState<TaskPriority>('medium');
+  const [inlineDueDate, setInlineDueDate] = useState('');
   const [submittingInline, setSubmittingInline] = useState(false);
 
   // Drawer & Create Modal
@@ -250,11 +252,20 @@ export function KanbanBoardClient({ projectId }: { projectId: number }) {
           projectId,
           title,
           status: columnStatus,
-          priority: 'medium',
+          priority: inlinePriority,
+          due_date: inlineDueDate || null,
         }),
       });
-      setTasks((prev) => [...prev, created]);
+      // Hiển thị ngay lựa chọn của người dùng trên thẻ vừa tạo.
+      const optimisticCard: TaskWithRelations = {
+        ...created,
+        priority: inlinePriority,
+        dueDate: inlineDueDate || null,
+      };
+      setTasks((prev) => [...prev, optimisticCard]);
       setInlineTitle('');
+      setInlinePriority('medium');
+      setInlineDueDate('');
       setAddingColumn(null);
       toast.success(`Đã thêm "${created.title}"`);
     } catch (error) {
@@ -587,6 +598,29 @@ export function KanbanBoardClient({ projectId }: { projectId: number }) {
                       placeholder="Nhập tiêu đề task..."
                       className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                     />
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <select
+                        aria-label="Độ ưu tiên cho task mới"
+                        value={inlinePriority}
+                        onChange={(e) =>
+                          setInlinePriority(e.target.value as TaskPriority)
+                        }
+                        className="h-7 w-full rounded-md border border-slate-200 bg-slate-50 px-1.5 text-[11px] text-slate-700 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
+                      >
+                        {TASK_PRIORITY_LIST.map((pr) => (
+                          <option key={pr} value={pr}>
+                            {TASK_PRIORITY_META[pr].label}
+                          </option>
+                        ))}
+                      </select>
+                      <input
+                        type="date"
+                        aria-label="Hạn chót cho task mới"
+                        value={inlineDueDate}
+                        onChange={(e) => setInlineDueDate(e.target.value)}
+                        className="h-7 w-full rounded-md border border-slate-200 bg-slate-50 px-1.5 text-[11px] text-slate-700 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
+                      />
+                    </div>
                     <div className="flex items-center justify-end gap-1.5">
                       <Button
                         size="sm"
@@ -594,6 +628,8 @@ export function KanbanBoardClient({ projectId }: { projectId: number }) {
                         onClick={() => {
                           setAddingColumn(null);
                           setInlineTitle('');
+                          setInlinePriority('medium');
+                          setInlineDueDate('');
                         }}
                       >
                         Hủy
@@ -613,6 +649,8 @@ export function KanbanBoardClient({ projectId }: { projectId: number }) {
                     onClick={() => {
                       setAddingColumn(columnStatus);
                       setInlineTitle('');
+                      setInlinePriority('medium');
+                      setInlineDueDate('');
                     }}
                     className="flex w-full items-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-medium text-slate-500 transition-colors hover:bg-white hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-900 dark:hover:text-slate-200"
                   >
