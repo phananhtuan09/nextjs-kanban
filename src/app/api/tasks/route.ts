@@ -34,6 +34,7 @@ export async function GET(request: Request) {
     const projectIdParam = (searchParams.get('projectId') ?? '').trim();
     const assigneeIdParam = (searchParams.get('assigneeId') ?? '').trim();
     const tagIdParam = (searchParams.get('tagId') ?? '').trim();
+    const blockedParam = (searchParams.get('blocked') ?? '').trim();
     const sortParam = (searchParams.get('sort') ?? 'created_at').trim();
     const orderParam = (searchParams.get('order') ?? 'desc')
       .trim()
@@ -97,6 +98,16 @@ export async function GET(request: Request) {
         );
         params.push(tagId);
       }
+    }
+
+    if (blockedParam === '1' || blockedParam === 'true') {
+      conditions.push(
+        `EXISTS (
+           SELECT 1 FROM task_dependencies td
+           INNER JOIN tasks blocker ON blocker.id = td.depends_on_id
+           WHERE td.task_id = t.id AND blocker.status != 'done'
+         )`
+      );
     }
 
     const whereClause =

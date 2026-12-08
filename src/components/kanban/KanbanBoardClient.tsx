@@ -8,6 +8,7 @@ import {
   CheckSquare,
   ExternalLink,
   FolderX,
+  Lock,
   MessageSquare,
   Plus,
   Search,
@@ -461,6 +462,11 @@ export function KanbanBoardClient({ projectId }: { projectId: number }) {
                   columnTasks.map((task) => {
                     const overdue = isOverdue(task.dueDate, task.status);
                     const isDragging = draggingTaskId === task.id;
+                    const openBlockers = task.blockedBy.filter(
+                      (link) => link.status !== 'done'
+                    ).length;
+                    const isBlocked =
+                      openBlockers > 0 && task.status !== 'done';
                     return (
                       <div
                         key={task.id}
@@ -504,6 +510,15 @@ export function KanbanBoardClient({ projectId }: { projectId: number }) {
 
                         <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
                           <div className="flex items-center gap-2.5">
+                            {isBlocked && (
+                              <span
+                                title={`${openBlockers} công việc đang chặn task này`}
+                                className="inline-flex items-center gap-1 font-semibold text-amber-600 dark:text-amber-400"
+                              >
+                                <Lock className="h-3 w-3" />
+                                {openBlockers}
+                              </span>
+                            )}
                             {task.dueDate && (
                               <span
                                 className={`inline-flex items-center gap-1 ${

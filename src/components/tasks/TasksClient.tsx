@@ -12,6 +12,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ListTodo,
+  Lock,
   MessageSquare,
   Plus,
   RotateCcw,
@@ -62,6 +63,7 @@ export function TasksClient() {
   const urlProjectId = searchParams.get('projectId') ?? '';
   const urlAssigneeId = searchParams.get('assigneeId') ?? '';
   const urlTagId = searchParams.get('tagId') ?? '';
+  const urlBlocked = searchParams.get('blocked') ?? '';
   const urlSort = (searchParams.get('sort') ?? 'created_at') as SortField;
   const urlOrder = (searchParams.get('order') ?? 'desc') as 'asc' | 'desc';
   const urlPage = Math.max(1, Number(searchParams.get('page') ?? '1') || 1);
@@ -147,6 +149,7 @@ export function TasksClient() {
     if (urlProjectId) params.set('projectId', urlProjectId);
     if (urlAssigneeId) params.set('assigneeId', urlAssigneeId);
     if (urlTagId) params.set('tagId', urlTagId);
+    if (urlBlocked) params.set('blocked', urlBlocked);
     params.set('sort', urlSort);
     params.set('order', urlOrder);
     params.set('page', String(urlPage));
@@ -159,6 +162,7 @@ export function TasksClient() {
     urlProjectId,
     urlAssigneeId,
     urlTagId,
+    urlBlocked,
     urlSort,
     urlOrder,
     urlPage,
@@ -389,6 +393,13 @@ export function TasksClient() {
       clear: () => updateUrlParams({ tagId: null }),
     });
   }
+  if (urlBlocked) {
+    activeChips.push({
+      key: 'blocked',
+      label: 'Đang bị chặn',
+      clear: () => updateUrlParams({ blocked: null }),
+    });
+  }
 
   return (
     <div className="space-y-5">
@@ -507,6 +518,18 @@ export function TasksClient() {
                   #{tg.name} ({tg.taskCount})
                 </option>
               ))}
+            </select>
+
+            <select
+              aria-label="Lọc task đang bị chặn"
+              value={urlBlocked}
+              onChange={(e) =>
+                updateUrlParams({ blocked: e.target.value || null })
+              }
+              className="h-7 rounded-md border border-slate-200 bg-slate-50 px-2 text-xs text-slate-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300"
+            >
+              <option value="">Mọi trạng thái chặn</option>
+              <option value="1">Đang bị chặn</option>
             </select>
 
             {activeChips.map((chip) => (
@@ -674,6 +697,11 @@ export function TasksClient() {
                 {tasks.map((task) => {
                   const checked = selectedIds.includes(task.id);
                   const overdue = isOverdue(task.dueDate, task.status);
+                  const openBlockers = task.blockedBy.filter(
+                    (link) => link.status !== 'done'
+                  ).length;
+                  const isBlocked =
+                    openBlockers > 0 && task.status !== 'done';
 
                   return (
                     <tr
@@ -711,6 +739,15 @@ export function TasksClient() {
                           </Link>
                         </div>
                         <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                          {isBlocked && (
+                            <span
+                              title={`${openBlockers} công việc đang chặn task này`}
+                              className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:bg-amber-950/60 dark:text-amber-300"
+                            >
+                              <Lock className="h-3 w-3" />
+                              Bị chặn {openBlockers}
+                            </span>
+                          )}
                           {task.tags.map((tag) => (
                             <TagPill
                               key={tag.id}

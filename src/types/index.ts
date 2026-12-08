@@ -79,6 +79,13 @@ export interface TaskProjectRef {
   color: string;
 }
 
+export interface TaskLink {
+  id: number;
+  title: string;
+  status: TaskStatus;
+  projectCode: string;
+}
+
 export interface TaskWithRelations {
   id: number;
   projectId: number;
@@ -97,12 +104,15 @@ export interface TaskWithRelations {
   subtaskTotal: number;
   subtaskDone: number;
   commentCount: number;
+  blockedBy: TaskLink[];
+  blocksCount: number;
 }
 
 export interface TaskDetail extends TaskWithRelations {
   subtasks: Subtask[];
   comments: Comment[];
   activities: Activity[];
+  blocks: TaskLink[];
 }
 
 export interface PaginationMeta {
@@ -125,6 +135,7 @@ export interface DashboardSummary {
   doneTasks: number;
   completionRate: number;
   overdueTasks: number;
+  blockedTasks: number;
 }
 
 export interface DashboardData {

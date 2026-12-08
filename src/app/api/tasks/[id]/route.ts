@@ -15,7 +15,7 @@ import {
   type TaskRow,
 } from '@/lib/db';
 import { updateTaskSchema } from '@/lib/validation';
-import type { TaskDetail } from '@/types';
+import type { TaskDetail, TaskStatus } from '@/types';
 
 export const dynamic = 'force-dynamic';
 
@@ -44,11 +44,33 @@ function buildTaskDetail(taskId: number): TaskDetail | null {
     )
     .all(taskId) as ActivityRow[];
 
+  const blockRows = db
+    .prepare(
+      `SELECT t.id, t.title, t.status, p.code AS project_code
+       FROM task_dependencies td
+       INNER JOIN tasks t ON t.id = td.task_id
+       INNER JOIN projects p ON p.id = t.project_id
+       WHERE td.depends_on_id = ?
+       ORDER BY t.id ASC`
+    )
+    .all(taskId) as Array<{
+    id: number;
+    title: string;
+    status: TaskStatus;
+    project_code: string;
+  }>;
+
   return {
     ...hydrated,
     subtasks: subtaskRows.map(mapSubtaskRow),
     comments: commentRows.map(mapCommentRow),
     activities: activityRows.map(mapActivityRow),
+    blocks: blockRows.map((row) => ({
+      id: row.id,
+      title: row.title,
+      status: row.status,
+      projectCode: row.project_code,
+    })),
   };
 }
 

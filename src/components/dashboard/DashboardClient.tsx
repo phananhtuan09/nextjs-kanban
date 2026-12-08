@@ -12,6 +12,7 @@ import {
   Clock,
   FolderKanban,
   Layers,
+  Lock,
   RefreshCw,
 } from 'lucide-react';
 import { useToast } from '@/components/providers/ToastProvider';
@@ -198,8 +199,8 @@ export function DashboardClient() {
         </Button>
       </div>
 
-      {/* 4 KPI Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {/* 5 KPI Cards */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
@@ -279,6 +280,28 @@ export function DashboardClient() {
             {summary.overdueTasks > 0
               ? 'Cần ưu tiên xử lý ngay'
               : 'Mọi task đều đúng tiến độ'}
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              Đang bị chặn
+            </span>
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400">
+              <Lock className="h-4 w-4" />
+            </span>
+          </div>
+          <p className="mt-2 text-3xl font-bold text-slate-900 dark:text-white">
+            {summary.blockedTasks}
+          </p>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            <Link
+              href="/tasks?blocked=1"
+              className="font-medium text-amber-600 hover:underline dark:text-amber-400"
+            >
+              Xem task đang bị chặn →
+            </Link>
           </p>
         </div>
       </div>

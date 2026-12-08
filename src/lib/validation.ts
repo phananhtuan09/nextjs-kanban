@@ -172,6 +172,13 @@ export const bulkDeleteTasksSchema = z.object({
     .min(1, 'Cần chọn ít nhất 1 công việc để xóa'),
 });
 
+export const createTaskDependencySchema = z.object({
+  dependsOnId: z.coerce
+    .number()
+    .int('ID công việc phụ thuộc không hợp lệ')
+    .positive('ID công việc phụ thuộc không hợp lệ'),
+});
+
 export const createSubtaskSchema = z.object({
   title: z
     .string()

@@ -53,6 +53,14 @@ export async function GET() {
     const inProgressTasks = Number(taskSummary.in_progress_tasks ?? 0);
     const overdueTasks = Number(taskSummary.overdue_tasks ?? 0);
 
+    const blockedRow = db
+      .prepare(
+        `SELECT COUNT(DISTINCT td.task_id) AS count
+         FROM task_dependencies td`
+      )
+      .get() as { count: number };
+    const blockedTasks = Number(blockedRow.count ?? 0);
+
     const statusRows = db
       .prepare('SELECT status, COUNT(*) AS count FROM tasks GROUP BY status')
       .all() as Array<{ status: TaskStatus; count: number }>;
@@ -103,6 +111,7 @@ export async function GET() {
         completionRate:
           totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0,
         overdueTasks,
+        blockedTasks,
       },
       byStatus: TASK_STATUS_LIST.map((status) => ({
         status,

@@ -29,6 +29,7 @@ export function seedDatabase(
     if (reset) {
       db.exec(`
         DELETE FROM activities;
+        DELETE FROM task_dependencies;
         DELETE FROM task_tags;
         DELETE FROM comments;
         DELETE FROM subtasks;
@@ -471,6 +472,25 @@ export function seedDatabase(
 
     for (const [entityType, entityId, action, summary] of activitySeeds) {
       insertActivity.run(entityType, entityId, action, summary);
+    }
+
+    const insertDependency = db.prepare(`
+      INSERT OR IGNORE INTO task_dependencies (task_id, depends_on_id)
+      VALUES (?, ?)
+    `);
+
+    const dependencySeeds: Array<[number, number]> = [
+      [taskIds[2], taskIds[1]],
+      [taskIds[4], taskIds[3]],
+      [taskIds[10], taskIds[9]],
+      // Blocker đã hoàn thành: task này không còn bị chặn.
+      [taskIds[6], taskIds[5]],
+      // Task đã hoàn thành nhưng blocker còn mở.
+      [taskIds[0], taskIds[2]],
+    ];
+
+    for (const [taskId, dependsOnId] of dependencySeeds) {
+      insertDependency.run(taskId, dependsOnId);
     }
 
     return {

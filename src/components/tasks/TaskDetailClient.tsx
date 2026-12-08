@@ -8,6 +8,7 @@ import {
   ArrowLeft,
   CheckSquare,
   FileWarning,
+  Lock,
   MessageSquare,
   Plus,
   Save,
@@ -39,7 +40,9 @@ import type {
   TagWithStats,
   TaskDetail,
   TaskPriority,
+  TasksListResponse,
   TaskStatus,
+  TaskWithRelations,
 } from '@/types';
 
 export function TaskDetailClient({ taskId }: { taskId: number }) {
@@ -50,6 +53,7 @@ export function TaskDetailClient({ taskId }: { taskId: number }) {
   const [projects, setProjects] = useState<ProjectWithStats[]>([]);
   const [members, setMembers] = useState<MemberWithStats[]>([]);
   const [tags, setTags] = useState<TagWithStats[]>([]);
+  const [allTasks, setAllTasks] = useState<TaskWithRelations[]>([]);
   const [loading, setLoading] = useState(true);
   const [notFoundError, setNotFoundError] = useState(false);
 
@@ -68,6 +72,10 @@ export function TaskDetailClient({ taskId }: { taskId: number }) {
   // Subtask form
   const [subtaskTitle, setSubtaskTitle] = useState('');
   const [addingSubtask, setAddingSubtask] = useState(false);
+
+  // Dependency form
+  const [dependencyId, setDependencyId] = useState('');
+  const [addingDependency, setAddingDependency] = useState(false);
 
   // Comment form
   const [commentAuthor, setCommentAuthor] = useState('Minh Tuấn');
@@ -92,18 +100,24 @@ export function TaskDetailClient({ taskId }: { taskId: number }) {
   const loadAll = useCallback(
     async (signal?: AbortSignal) => {
       try {
-        const [taskData, projData, memData, tagData] = await Promise.all([
-          apiFetch<TaskDetail>(`/api/tasks/${taskId}`, { signal }),
-          apiFetch<ProjectWithStats[]>('/api/projects', { signal }),
-          apiFetch<MemberWithStats[]>('/api/members', { signal }),
-          apiFetch<TagWithStats[]>('/api/tags', { signal }),
-        ]);
+        const [taskData, projData, memData, tagData, tasksData] =
+          await Promise.all([
+            apiFetch<TaskDetail>(`/api/tasks/${taskId}`, { signal }),
+            apiFetch<ProjectWithStats[]>('/api/projects', { signal }),
+            apiFetch<MemberWithStats[]>('/api/members', { signal }),
+            apiFetch<TagWithStats[]>('/api/tags', { signal }),
+            apiFetch<TasksListResponse>(
+              '/api/tasks?limit=50&sort=title&order=asc',
+              { signal }
+            ),
+          ]);
 
         setDetail(taskData);
         syncFormFromDetail(taskData);
         setProjects(projData);
         setMembers(memData);
         setTags(tagData);
+        setAllTasks(tasksData.data);
         if (memData[0]) {
           setCommentAuthor((prev) =>
             memData.some((m) => m.name === prev) ? prev : memData[0].name
@@ -143,13 +157,17 @@ export function TaskDetailClient({ taskId }: { taskId: number }) {
         signal: controller.signal,
       }),
       apiFetch<TagWithStats[]>('/api/tags', { signal: controller.signal }),
+      apiFetch<TasksListResponse>('/api/tasks?limit=50&sort=title&order=asc', {
+        signal: controller.signal,
+      }),
     ])
-      .then(([taskData, projData, memData, tagData]) => {
+      .then(([taskData, projData, memData, tagData, tasksData]) => {
         setDetail(taskData);
         syncFormFromDetail(taskData);
         setProjects(projData);
         setMembers(memData);
         setTags(tagData);
+        setAllTasks(tasksData.data);
         if (memData[0]) {
           setCommentAuthor((prev) =>
             memData.some((m) => m.name === prev) ? prev : memData[0].name
@@ -221,6 +239,45 @@ export function TaskDetailClient({ taskId }: { taskId: number }) {
       }
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleAddDependency = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const dependsOnId = Number(dependencyId);
+    if (!dependsOnId) return;
+
+    setAddingDependency(true);
+    try {
+      await apiFetch(`/api/tasks/${taskId}/dependencies`, {
+        method: 'POST',
+        body: JSON.stringify({ dependsOnId }),
+      });
+      setDependencyId('');
+      await loadAll();
+      toast.success('Đã thêm phụ thuộc');
+    } catch (error) {
+      toast.error(
+        error instanceof ApiError
+          ? error.message
+          : 'Không thể thêm phụ thuộc'
+      );
+    } finally {
+      setAddingDependency(false);
+    }
+  };
+
+  const handleRemoveDependency = async (dependsOnId: number) => {
+    try {
+      await apiFetch(`/api/tasks/${taskId}/dependencies/${dependsOnId}`, {
+        method: 'DELETE',
+      });
+      await loadAll();
+      toast.success('Đã gỡ phụ thuộc');
+    } catch (error) {
+      toast.error(
+        error instanceof ApiError ? error.message : 'Không thể gỡ phụ thuộc'
+      );
     }
   };
 
@@ -559,6 +616,104 @@ export function TaskDetailClient({ taskId }: { taskId: number }) {
               </div>
             )}
           </form>
+
+          {/* Dependencies */}
+          <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex items-center gap-2">
+              <Lock className="h-4 w-4 text-amber-500" />
+              <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+                Phụ thuộc công việc
+              </h2>
+            </div>
+
+            <div className="space-y-2">
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                Đang bị chặn bởi
+              </p>
+              {detail.blockedBy.length === 0 ? (
+                <p className="text-sm text-slate-400">
+                  Chưa có công việc nào chặn task này.
+                </p>
+              ) : (
+                detail.blockedBy.map((link) => (
+                  <div
+                    key={link.id}
+                    className="flex items-center justify-between gap-2 rounded-xl border border-slate-100 px-3 py-2 dark:border-slate-800"
+                  >
+                    <Link
+                      href={`/tasks/${link.id}`}
+                      className="flex min-w-0 items-center gap-2 text-sm font-medium text-slate-800 hover:text-indigo-600 dark:text-slate-200 dark:hover:text-indigo-400"
+                    >
+                      <span className="shrink-0 rounded bg-slate-200/70 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                        {link.projectCode}-{link.id}
+                      </span>
+                      <span className="truncate">{link.title}</span>
+                    </Link>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <TaskStatusBadge status={link.status} />
+                      <button
+                        type="button"
+                        onClick={() => void handleRemoveDependency(link.id)}
+                        aria-label={`Gỡ phụ thuộc ${link.title}`}
+                        className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/60"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <form onSubmit={handleAddDependency} className="flex gap-2 pt-1">
+              <select
+                aria-label="Chọn công việc chặn task này"
+                value={dependencyId}
+                onChange={(e) => setDependencyId(e.target.value)}
+                className="h-9 min-w-0 flex-1 rounded-lg border border-slate-200 bg-slate-50 px-2 text-xs text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+              >
+                <option value="">Chọn công việc chặn...</option>
+                {allTasks
+                  .filter(
+                    (task) =>
+                      task.id !== detail.id &&
+                      !detail.blockedBy.some((link) => link.id === task.id)
+                  )
+                  .map((task) => (
+                    <option key={task.id} value={task.id}>
+                      [{task.project.code}-{task.id}] {task.title}
+                    </option>
+                  ))}
+              </select>
+              <Button
+                type="submit"
+                variant="secondary"
+                loading={addingDependency}
+                disabled={!dependencyId}
+                icon={<Plus className="h-4 w-4" />}
+              >
+                Thêm
+              </Button>
+            </form>
+
+            {detail.blocks.length > 0 && (
+              <div className="space-y-2 border-t border-slate-100 pt-4 dark:border-slate-800">
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                  Đang chặn {detail.blocks.length} công việc khác
+                </p>
+                {detail.blocks.map((link) => (
+                  <Link
+                    key={link.id}
+                    href={`/tasks/${link.id}`}
+                    className="flex items-center justify-between gap-2 rounded-xl border border-slate-100 px-3 py-2 text-sm text-slate-700 hover:border-slate-200 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-800/50"
+                  >
+                    <span className="truncate">{link.title}</span>
+                    <TaskStatusBadge status={link.status} />
+                  </Link>
+                ))}
+              </div>
+            )}
+          </section>
 
           {/* Subtasks / Checklist */}
           <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">

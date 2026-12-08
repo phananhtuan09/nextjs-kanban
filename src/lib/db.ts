@@ -12,6 +12,7 @@ import type {
   ProjectWithStats,
   Subtask,
   Tag,
+  TaskLink,
   TaskPriority,
   TaskStatus,
   TaskWithRelations,
@@ -165,12 +166,21 @@ function initializeSchema(db: Database.Database): void {
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
+    CREATE TABLE IF NOT EXISTS task_dependencies (
+      task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+      depends_on_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      PRIMARY KEY (task_id, depends_on_id),
+      CHECK (task_id != depends_on_id)
+    );
+
     CREATE INDEX IF NOT EXISTS idx_tasks_project_id ON tasks(project_id);
     CREATE INDEX IF NOT EXISTS idx_tasks_status ON tasks(status);
     CREATE INDEX IF NOT EXISTS idx_tasks_assignee_id ON tasks(assignee_id);
     CREATE INDEX IF NOT EXISTS idx_subtasks_task_id ON subtasks(task_id);
     CREATE INDEX IF NOT EXISTS idx_comments_task_id ON comments(task_id);
     CREATE INDEX IF NOT EXISTS idx_activities_created_at ON activities(created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_task_dependencies_depends_on ON task_dependencies(depends_on_id);
   `);
 }
 
@@ -389,6 +399,51 @@ export function hydrateTasks(
     commentCountRows.map((r) => [r.task_id, Number(r.total)])
   );
 
+  const dependencyRows = db
+    .prepare(
+      `SELECT td.task_id,
+              t.id,
+              t.title,
+              t.status,
+              p.code AS project_code
+       FROM task_dependencies td
+       INNER JOIN tasks t ON t.id = td.depends_on_id
+       INNER JOIN projects p ON p.id = t.project_id
+       WHERE td.task_id IN (${taskPlaceholders})
+       ORDER BY t.id ASC`
+    )
+    .all(...taskIds) as Array<{
+    task_id: number;
+    id: number;
+    title: string;
+    status: TaskStatus;
+    project_code: string;
+  }>;
+
+  const blockedByMap = new Map<number, TaskLink[]>();
+  for (const row of dependencyRows) {
+    const existing = blockedByMap.get(row.task_id) ?? [];
+    existing.push({
+      id: row.id,
+      title: row.title,
+      status: row.status,
+      projectCode: row.project_code,
+    });
+    blockedByMap.set(row.task_id, existing);
+  }
+
+  const blockCountRows = db
+    .prepare(
+      `SELECT depends_on_id, COUNT(*) AS total
+       FROM task_dependencies
+       WHERE depends_on_id IN (${taskPlaceholders})
+       GROUP BY depends_on_id`
+    )
+    .all(...taskIds) as Array<{ depends_on_id: number; total: number }>;
+  const blocksCountMap = new Map(
+    blockCountRows.map((row) => [row.depends_on_id, Number(row.total)])
+  );
+
   return rawTasks.map((task) => {
     const project = projectMap.get(task.project_id) ?? {
       id: task.project_id,
@@ -416,6 +471,8 @@ export function hydrateTasks(
       subtaskTotal: subtaskStats.total,
       subtaskDone: subtaskStats.done,
       commentCount: commentMap.get(task.id) ?? 0,
+      blockedBy: blockedByMap.get(task.id) ?? [],
+      blocksCount: blocksCountMap.get(task.id) ?? 0,
     };
   });
 }
