@@ -47,6 +47,13 @@ export interface TagWithStats extends Tag {
   taskCount: number;
 }
 
+export interface SavedView {
+  id: number;
+  name: string;
+  query: string;
+  createdAt: string;
+}
+
 export interface Subtask {
   id: number;
   taskId: number;

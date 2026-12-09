@@ -10,6 +10,7 @@ import type {
   Project,
   ProjectStatus,
   ProjectWithStats,
+  SavedView,
   Subtask,
   Tag,
   TaskPriority,
@@ -92,6 +93,13 @@ export interface ActivityRow {
   created_at: string;
 }
 
+export interface SavedViewRow {
+  id: number;
+  name: string;
+  query: string;
+  created_at: string;
+}
+
 function initializeSchema(db: Database.Database): void {
   db.exec(`
     CREATE TABLE IF NOT EXISTS projects (
@@ -163,6 +171,14 @@ function initializeSchema(db: Database.Database): void {
       action TEXT NOT NULL,
       summary TEXT NOT NULL,
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS saved_views (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      query TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      deleted_at TEXT
     );
 
     CREATE INDEX IF NOT EXISTS idx_tasks_project_id ON tasks(project_id);
@@ -277,6 +293,15 @@ export function mapActivityRow(row: ActivityRow): Activity {
     entityId: row.entity_id,
     action: row.action,
     summary: row.summary,
+    createdAt: row.created_at,
+  };
+}
+
+export function mapSavedViewRow(row: SavedViewRow): SavedView {
+  return {
+    id: row.id,
+    name: row.name,
+    query: row.query,
     createdAt: row.created_at,
   };
 }

@@ -67,6 +67,8 @@ Tất cả API Route Handlers nằm tại `src/app/api/**/route.ts`, đọc/ghi 
 | `GET / POST /api/tags`, `DELETE /api/tags/[id]` | Quản lý nhãn |
 | `GET / POST /api/members`, `DELETE /api/members/[id]` | Quản lý thành viên |
 | `GET /api/search?q=` | Tìm kiếm nhanh dự án & công việc cho Command Palette (`Ctrl + K`) |
+| `GET / POST /api/saved-views` | Liệt kê và lưu các khung nhìn bộ lọc của trang công việc |
+| `DELETE /api/saved-views/[id]` | Xóa mềm một khung nhìn đã lưu |
 | `POST /api/seed` | Xóa sạch và nạp lại dữ liệu mẫu ban đầu vào SQLite |
 
 ---
@@ -79,7 +81,7 @@ Tất cả API Route Handlers nằm tại `src/app/api/**/route.ts`, đọc/ghi 
 | **`/` Dashboard** | Fetch dữ liệu tổng hợp, biểu đồ SVG Donut tương tác hover, thanh tiến độ, inline complete task | [`src/app/page.tsx`](src/app/page.tsx), [`src/components/dashboard/DashboardClient.tsx`](src/components/dashboard/DashboardClient.tsx) |
 | **`/projects`** | Debounced search + `AbortController`, chuyển đổi Grid/List view, Modal tạo/sửa dự án validate bằng Zod & hiển thị lỗi 409 theo từng field | [`src/app/projects/page.tsx`](src/app/projects/page.tsx), [`src/components/projects/ProjectsClient.tsx`](src/components/projects/ProjectsClient.tsx), [`src/components/projects/ProjectFormModal.tsx`](src/components/projects/ProjectFormModal.tsx) |
 | **`/projects/[id]` Kanban** | Dynamic Route Next.js 16 (`await params`), HTML5 Drag & Drop 4 cột, **Optimistic UI + Rollback**, Slide-over Drawer xem/sửa nhanh task, inline quick-add | [`src/app/projects/[id]/page.tsx`](src/app/projects/[id]/page.tsx), [`src/components/kanban/KanbanBoardClient.tsx`](src/components/kanban/KanbanBoardClient.tsx), [`src/components/kanban/TaskDrawer.tsx`](src/components/kanban/TaskDrawer.tsx) |
-| **`/tasks` Data Table** | Đồng bộ bộ lọc, sắp xếp, phân trang với URL (`useSearchParams` trong `<Suspense>`), inline edit, chọn nhiều dòng & Bulk Actions | [`src/app/tasks/page.tsx`](src/app/tasks/page.tsx), [`src/components/tasks/TasksClient.tsx`](src/components/tasks/TasksClient.tsx) |
+| **`/tasks` Data Table** | Đồng bộ bộ lọc, sắp xếp, phân trang với URL (`useSearchParams` trong `<Suspense>`), inline edit, chọn nhiều dòng & Bulk Actions, lưu bộ lọc thành khung nhìn | [`src/app/tasks/page.tsx`](src/app/tasks/page.tsx), [`src/components/tasks/TasksClient.tsx`](src/components/tasks/TasksClient.tsx) |
 | **`/tasks/[id]` Chi tiết** | Form chỉnh sửa đầy đủ, chọn multi-tag, quản lý Checklist Subtasks (CRUD), luồng bình luận và nhật ký thay đổi | [`src/app/tasks/[id]/page.tsx`](src/app/tasks/[id]/page.tsx), [`src/components/tasks/TaskDetailClient.tsx`](src/components/tasks/TaskDetailClient.tsx) |
 | **`/settings` Cài đặt** | Quản lý Members/Tags, chuyển Theme, Reset/Seed SQLite DB và bảng tóm tắt bản đồ kiến thức FE | [`src/app/settings/page.tsx`](src/app/settings/page.tsx), [`src/components/settings/SettingsClient.tsx`](src/components/settings/SettingsClient.tsx) |
 | **Hooks & Shared UI** | Custom hooks (`useDebounce`, `useKeyboardShortcut`), `apiFetch` chuẩn hóa `ApiError`, UI primitives (`Modal`, `Drawer`, `ConfirmDialog`, `Skeleton`) | [`src/hooks/useDebounce.ts`](src/hooks/useDebounce.ts), [`src/hooks/useKeyboardShortcut.ts`](src/hooks/useKeyboardShortcut.ts), [`src/lib/api-client.ts`](src/lib/api-client.ts), [`src/lib/validation.ts`](src/lib/validation.ts) |

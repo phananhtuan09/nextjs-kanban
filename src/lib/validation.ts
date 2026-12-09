@@ -172,6 +172,15 @@ export const bulkDeleteTasksSchema = z.object({
     .min(1, 'Cần chọn ít nhất 1 công việc để xóa'),
 });
 
+export const createSavedViewSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Tên khung nhìn không được để trống')
+    .max(60, 'Tên khung nhìn tối đa 60 ký tự'),
+  query: z.string().trim().max(2000, 'Bộ lọc quá dài'),
+});
+
 export const createSubtaskSchema = z.object({
   title: z
     .string()

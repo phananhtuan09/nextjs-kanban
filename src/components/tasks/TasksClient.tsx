@@ -7,8 +7,10 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
+  Bookmark,
   Calendar,
   CheckSquare,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   ListTodo,
@@ -29,6 +31,10 @@ import { TasksTableSkeleton } from '@/components/ui/Skeleton';
 import { useDebounce } from '@/hooks/useDebounce';
 import { ApiError, apiFetch } from '@/lib/api-client';
 import {
+  buildSavedViewQuery,
+  savedViewToParams,
+} from '@/lib/saved-views';
+import {
   formatDate,
   getInitials,
   isOverdue,
@@ -41,6 +47,7 @@ import type {
   MemberWithStats,
   PaginationMeta,
   ProjectWithStats,
+  SavedView,
   TagWithStats,
   TaskPriority,
   TasksListResponse,
@@ -88,6 +95,12 @@ export function TasksClient() {
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
   const [createModalOpen, setCreateModalOpen] = useState(false);
 
+  const [savedViews, setSavedViews] = useState<SavedView[]>([]);
+  const [savedViewsOpen, setSavedViewsOpen] = useState(false);
+  const [savedViewName, setSavedViewName] = useState('');
+  const [savingView, setSavingView] = useState(false);
+  const [deletingViewId, setDeletingViewId] = useState<number | null>(null);
+
   const updateUrlParams = useCallback(
     (updates: Record<string, string | null>, resetPage = true) => {
       const next = new URLSearchParams(searchParams.toString());
@@ -134,6 +147,20 @@ export function TasksClient() {
       })
       .catch(() => {
         // Ignore abort / silent metadata failure
+      });
+
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    apiFetch<SavedView[]>('/api/saved-views', { signal: controller.signal })
+      .then((data) => setSavedViews(data))
+      .catch((error: unknown) => {
+        if (error instanceof DOMException && error.name === 'AbortError') {
+          return;
+        }
+        // The filter menu still works when the saved-view list cannot load.
       });
 
     return () => controller.abort();
@@ -336,6 +363,56 @@ export function TasksClient() {
     router.replace('/tasks', { scroll: false });
   };
 
+  const handleSaveView = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const name = savedViewName.trim();
+    if (!name || savingView) return;
+
+    setSavingView(true);
+    try {
+      const created = await apiFetch<SavedView>('/api/saved-views', {
+        method: 'POST',
+        body: JSON.stringify({
+          name,
+          query: buildSavedViewQuery(searchParams),
+        }),
+      });
+      setSavedViews((prev) => [created, ...prev]);
+      setSavedViewName('');
+      toast.success(`Đã lưu khung nhìn "${created.name}"`);
+    } catch (error) {
+      toast.error(
+        error instanceof ApiError
+          ? error.message
+          : 'Không thể lưu khung nhìn'
+      );
+    } finally {
+      setSavingView(false);
+    }
+  };
+
+  const handleApplyView = (view: SavedView) => {
+    updateUrlParams(savedViewToParams(view.query), false);
+    setSavedViewsOpen(false);
+  };
+
+  const handleDeleteView = async (view: SavedView) => {
+    setDeletingViewId(view.id);
+    try {
+      await apiFetch(`/api/saved-views/${view.id}`, { method: 'DELETE' });
+      setSavedViews((prev) => prev.filter((item) => item.id !== view.id));
+      toast.success(`Đã xóa khung nhìn "${view.name}"`);
+    } catch (error) {
+      toast.error(
+        error instanceof ApiError
+          ? error.message
+          : 'Không thể xóa khung nhìn'
+      );
+    } finally {
+      setDeletingViewId(null);
+    }
+  };
+
   const activeChips: Array<{ key: string; label: string; clear: () => void }> =
     [];
   if (urlQ) {
@@ -402,12 +479,101 @@ export function TasksClient() {
             hàng loạt.
           </p>
         </div>
-        <Button
-          icon={<Plus className="h-4 w-4" />}
-          onClick={() => setCreateModalOpen(true)}
-        >
-          Tạo task
-        </Button>
+        <div className="flex items-center gap-2">
+          <div className="relative">
+            <Button
+              variant="secondary"
+              icon={<Bookmark className="h-4 w-4" />}
+              onClick={() => setSavedViewsOpen((open) => !open)}
+              aria-expanded={savedViewsOpen}
+              aria-haspopup="menu"
+            >
+              Khung nhìn
+              <ChevronDown className="h-3.5 w-3.5" />
+            </Button>
+
+            {savedViewsOpen && (
+              <>
+                <button
+                  type="button"
+                  aria-label="Đóng menu khung nhìn"
+                  className="fixed inset-0 z-10 cursor-default"
+                  onClick={() => setSavedViewsOpen(false)}
+                />
+                <div className="absolute right-0 z-20 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-200 bg-white p-3 shadow-xl dark:border-slate-800 dark:bg-slate-900">
+                  <div className="flex items-center justify-between">
+                    <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                      Khung nhìn đã lưu
+                    </p>
+                    <span className="text-xs text-slate-500 dark:text-slate-400">
+                      {savedViews.length}
+                    </span>
+                  </div>
+
+                  <form onSubmit={handleSaveView} className="mt-3 flex gap-1.5">
+                    <input
+                      value={savedViewName}
+                      onChange={(e) => setSavedViewName(e.target.value)}
+                      placeholder="Tên khung nhìn..."
+                      maxLength={60}
+                      className="h-8 min-w-0 flex-1 rounded-lg border border-slate-200 bg-slate-50 px-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                    />
+                    <Button
+                      type="submit"
+                      size="sm"
+                      loading={savingView}
+                      disabled={!savedViewName.trim()}
+                    >
+                      Lưu bộ lọc
+                    </Button>
+                  </form>
+
+                  <div className="mt-3 max-h-64 space-y-1 overflow-y-auto">
+                    {savedViews.length === 0 ? (
+                      <p className="rounded-lg bg-slate-50 px-2.5 py-3 text-xs text-slate-500 dark:bg-slate-950 dark:text-slate-400">
+                        Chưa có khung nhìn nào. Đặt bộ lọc rồi lưu lại.
+                      </p>
+                    ) : (
+                      savedViews.map((view) => (
+                        <div
+                          key={view.id}
+                          className="flex items-center gap-1 rounded-lg border border-slate-100 px-1.5 py-1 dark:border-slate-800"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => handleApplyView(view)}
+                            aria-label={`Áp dụng khung nhìn ${view.name}`}
+                            className="min-w-0 flex-1 rounded-md px-1.5 py-1 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
+                          >
+                            <span className="block overflow-hidden text-ellipsis whitespace-nowrap">
+                              {view.name}
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={`Xóa khung nhìn ${view.name}`}
+                            disabled={deletingViewId === view.id}
+                            onClick={() => void handleDeleteView(view)}
+                            className="rounded-md p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50 dark:hover:bg-rose-950/60 dark:hover:text-rose-400"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+
+          <Button
+            icon={<Plus className="h-4 w-4" />}
+            onClick={() => setCreateModalOpen(true)}
+          >
+            Tạo task
+          </Button>
+        </div>
       </div>
 
       {/* Filters Toolbar */}
