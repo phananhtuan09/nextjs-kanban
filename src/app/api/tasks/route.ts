@@ -7,6 +7,7 @@ import {
   parsePositiveInt,
   type TaskRow,
 } from '@/lib/db';
+import { getTodayDateString } from '@/lib/constants';
 import {
   createTaskSchema,
   taskPriorityEnum,
@@ -34,6 +35,7 @@ export async function GET(request: Request) {
     const projectIdParam = (searchParams.get('projectId') ?? '').trim();
     const assigneeIdParam = (searchParams.get('assigneeId') ?? '').trim();
     const tagIdParam = (searchParams.get('tagId') ?? '').trim();
+    const overdueParam = (searchParams.get('overdue') ?? '').trim();
     const sortParam = (searchParams.get('sort') ?? 'created_at').trim();
     const orderParam = (searchParams.get('order') ?? 'desc')
       .trim()
@@ -97,6 +99,16 @@ export async function GET(request: Request) {
         );
         params.push(tagId);
       }
+    }
+
+    // Only overdue=1 activates the filter (K7); any other value is ignored.
+    // Boundaries mirror isOverdue() and the dashboard count: due today is
+    // not overdue, done tasks and tasks without a due date never match (K1/K6).
+    if (overdueParam === '1') {
+      conditions.push(
+        't.due_date IS NOT NULL AND t.due_date < ? AND t.status != ?'
+      );
+      params.push(getTodayDateString(), 'done');
     }
 
     const whereClause =
