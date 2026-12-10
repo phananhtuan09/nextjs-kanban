@@ -62,6 +62,7 @@ export function TasksClient() {
   const urlProjectId = searchParams.get('projectId') ?? '';
   const urlAssigneeId = searchParams.get('assigneeId') ?? '';
   const urlTagId = searchParams.get('tagId') ?? '';
+  const urlOverdue = searchParams.get('overdue') ?? '';
   const urlSort = (searchParams.get('sort') ?? 'created_at') as SortField;
   const urlOrder = (searchParams.get('order') ?? 'desc') as 'asc' | 'desc';
   const urlPage = Math.max(1, Number(searchParams.get('page') ?? '1') || 1);
@@ -147,6 +148,7 @@ export function TasksClient() {
     if (urlProjectId) params.set('projectId', urlProjectId);
     if (urlAssigneeId) params.set('assigneeId', urlAssigneeId);
     if (urlTagId) params.set('tagId', urlTagId);
+    if (urlOverdue) params.set('overdue', urlOverdue);
     params.set('sort', urlSort);
     params.set('order', urlOrder);
     params.set('page', String(urlPage));
@@ -159,6 +161,7 @@ export function TasksClient() {
     urlProjectId,
     urlAssigneeId,
     urlTagId,
+    urlOverdue,
     urlSort,
     urlOrder,
     urlPage,
@@ -389,6 +392,13 @@ export function TasksClient() {
       clear: () => updateUrlParams({ tagId: null }),
     });
   }
+  if (urlOverdue === '1') {
+    activeChips.push({
+      key: 'overdue',
+      label: 'Quá hạn',
+      clear: () => updateUrlParams({ overdue: null }),
+    });
+  }
 
   return (
     <div className="space-y-5">
@@ -508,6 +518,24 @@ export function TasksClient() {
                 </option>
               ))}
             </select>
+
+            <button
+              type="button"
+              aria-pressed={urlOverdue === '1'}
+              onClick={() =>
+                updateUrlParams({
+                  overdue: urlOverdue === '1' ? null : '1',
+                })
+              }
+              className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium ${
+                urlOverdue === '1'
+                  ? 'bg-rose-600 text-white hover:bg-rose-700'
+                  : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300'
+              }`}
+            >
+              <Calendar className="h-3.5 w-3.5" />
+              Quá hạn
+            </button>
 
             {activeChips.map((chip) => (
               <button
