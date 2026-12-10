@@ -1,0 +1,61 @@
+# Corpus benchmark — xem README.md cùng thư mục cho protocol và rubric.
+# skill_source_pin: eeeb264d28eb3527cd311a63694d7fb1170523df (ai-agent-workflow PR #119)
+base_ref: main
+base_sha: b2b44db3e1bb2c7895d54360f55e48a42c1bcbd5
+cases:
+  - id: PR-4
+    pr: 4
+    head_sha: 8ce5035e3fde6f5c0406347ac8a901499e1f3b66
+    tier: 1
+    feature: "Lưu bộ lọc thành khung nhìn (saved views)"
+    gold_file: gold/PR-4.md
+    expectations_file: expectations/PR-4.md
+    primary_criteria: [spec, regression-scope]
+  - id: PR-5
+    pr: 5
+    head_sha: b98f8ec9cd0bfd007c50280f4e61418f4579d6b3
+    tier: 1
+    feature: "Thêm nhanh nhiều công việc từ danh sách (bulk quick-add)"
+    gold_file: gold/PR-5.md
+    expectations_file: expectations/PR-5.md
+    primary_criteria: [spec, edge-perf-sec]
+  - id: PR-6
+    pr: 6
+    head_sha: 76b9e6ca5aa71fa77f5a4a8fa2eb0f74945ef8e7
+    tier: 1
+    feature: "Thêm mật độ hiển thị bảng công việc (task density)"
+    gold_file: gold/PR-6.md
+    expectations_file: expectations/PR-6.md
+    primary_criteria: [regression-scope, edge-perf-sec]
+  - id: PR-1
+    pr: 1
+    head_sha: 3e3ee75384f935bc36d7de1367f3006dec40bc76
+    tier: 2
+    feature: "Quick-add với độ ưu tiên và hạn chót"
+    gold_file: gold/PR-1.md
+    expectations_file: expectations/PR-1.md
+    primary_criteria: [spec]
+  - id: PR-2
+    pr: 2
+    head_sha: 88ab32864aef4599c27caed5ef3a0bb72576ea3b
+    tier: 2
+    feature: "Lưu trữ mềm dự án và khôi phục"
+    gold_file: gold/PR-2.md
+    expectations_file: expectations/PR-2.md
+    primary_criteria: [regression-scope, spec]
+  - id: PR-3
+    pr: 3
+    head_sha: 943b909bcc4551cda828b38112ba7bac63201eab
+    tier: 2
+    feature: "Phụ thuộc công việc, lọc blocked, KPI dashboard"
+    gold_file: gold/PR-3.md
+    expectations_file: expectations/PR-3.md
+    primary_criteria: [spec, regression-scope]
+  - id: PR-8
+    pr: 8
+    head_sha: ba68d461b8f440d73cdb4d2f6e289e23d27b9468
+    tier: 3
+    feature: "Lọc task quá hạn (overdue=1) — case sạch, không gold bug"
+    gold_file: gold/PR-8.md
+    expectations_file: expectations/PR-8.md
+    primary_criteria: [spec, regression-scope, edge-perf-sec]

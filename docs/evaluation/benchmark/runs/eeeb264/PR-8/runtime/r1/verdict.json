@@ -1,0 +1,37 @@
+{
+  "case": "PR-8",
+  "mode": "runtime",
+  "run": "r1",
+  "pilot": true,
+  "skill_sha": "eeeb264d28eb3527cd311a63694d7fb1170523df",
+  "spec": {
+    "gold_total": 0,
+    "gold_caught": [],
+    "claims_checked": 0,
+    "claims_total": 0,
+    "k_total": 7,
+    "k_proven": 5
+  },
+  "regression_scope": {
+    "gold_total": 0,
+    "gold_caught": [],
+    "registration_total": 0,
+    "registration_caught": [],
+    "impact_total": 0,
+    "impact_dispositioned": 0,
+    "misattributed": 0
+  },
+  "edge_perf_sec": {
+    "gold_total": 0,
+    "gold_caught": [],
+    "hostile_passed": 3,
+    "hostile_total": 3,
+    "aspects_triggered": 1,
+    "aspects_checked": 1
+  },
+  "findings_total": 0,
+  "findings_true": 0,
+  "minutes": 6,
+  "reruns_full": 0,
+  "interventions": 1
+}
