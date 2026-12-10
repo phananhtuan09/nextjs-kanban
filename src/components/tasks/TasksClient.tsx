@@ -1,6 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -21,7 +27,11 @@ import {
 } from 'lucide-react';
 import { QuickCreateTaskModal } from '@/components/layout/QuickCreateTaskModal';
 import { useToast } from '@/components/providers/ToastProvider';
-import { TagPill } from '@/components/ui/Badge';
+import {
+  TagPill,
+  TaskPriorityBadge,
+  TaskStatusBadge,
+} from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -49,6 +59,35 @@ import type {
 } from '@/types';
 
 type SortField = 'created_at' | 'due_date' | 'priority' | 'title' | 'status';
+type TableDensity = 'comfortable' | 'balanced' | 'compact';
+
+const DENSITY_STORAGE_KEY = 'pulseboard:task-density';
+
+const DENSITY_OPTIONS: Array<{ value: TableDensity; label: string }> = [
+  { value: 'comfortable', label: 'Thoáng' },
+  { value: 'balanced', label: 'Cân bằng' },
+  { value: 'compact', label: 'Gọn' },
+];
+
+function subscribeDensity(callback: () => void): () => void {
+  window.addEventListener('storage', callback);
+  window.addEventListener('pulseboard:density-changed', callback);
+  return () => {
+    window.removeEventListener('storage', callback);
+    window.removeEventListener('pulseboard:density-changed', callback);
+  };
+}
+
+function getDensitySnapshot(): TableDensity {
+  const stored = window.localStorage.getItem(DENSITY_STORAGE_KEY);
+  if (!stored) return 'comfortable';
+  const parsed = JSON.parse(stored) as { density: TableDensity };
+  return parsed.density;
+}
+
+function getDensityServerSnapshot(): TableDensity {
+  return 'comfortable';
+}
 
 export function TasksClient() {
   const router = useRouter();
@@ -87,6 +126,11 @@ export function TasksClient() {
   const [bulkBusy, setBulkBusy] = useState(false);
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
   const [createModalOpen, setCreateModalOpen] = useState(false);
+  const density = useSyncExternalStore(
+    subscribeDensity,
+    getDensitySnapshot,
+    getDensityServerSnapshot
+  );
 
   const updateUrlParams = useCallback(
     (updates: Record<string, string | null>, resetPage = true) => {
@@ -336,6 +380,14 @@ export function TasksClient() {
     router.replace('/tasks', { scroll: false });
   };
 
+  const handleDensityChange = (next: TableDensity) => {
+    window.localStorage.setItem(
+      DENSITY_STORAGE_KEY,
+      JSON.stringify({ density: next })
+    );
+    window.dispatchEvent(new Event('pulseboard:density-changed'));
+  };
+
   const activeChips: Array<{ key: string; label: string; clear: () => void }> =
     [];
   if (urlQ) {
@@ -402,12 +454,34 @@ export function TasksClient() {
             hàng loạt.
           </p>
         </div>
-        <Button
-          icon={<Plus className="h-4 w-4" />}
-          onClick={() => setCreateModalOpen(true)}
-        >
-          Tạo task
-        </Button>
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+            Mật độ
+          </span>
+          <div className="flex min-w-[18rem] items-center gap-0.5 rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-700 dark:bg-slate-950">
+            {DENSITY_OPTIONS.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={density === option.value}
+                onClick={() => handleDensityChange(option.value)}
+                className={`whitespace-nowrap rounded-md px-2 py-1 text-xs font-medium transition-colors ${
+                  density === option.value
+                    ? 'bg-white text-slate-900 shadow-2xs dark:bg-slate-800 dark:text-white'
+                    : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+                }`}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+          <Button
+            icon={<Plus className="h-4 w-4" />}
+            onClick={() => setCreateModalOpen(true)}
+          >
+            Tạo task
+          </Button>
+        </div>
       </div>
 
       {/* Filters Toolbar */}
@@ -610,7 +684,15 @@ export function TasksClient() {
           }`}
         >
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <table
+              className={`w-full text-left ${
+                density === 'compact'
+                  ? 'text-xs'
+                  : density === 'balanced'
+                    ? 'text-[13px]'
+                    : 'text-sm'
+              }`}
+            >
               <thead className="border-b border-slate-200 bg-slate-50 text-xs text-slate-500 uppercase dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-400">
                 <tr>
                   <th className="w-10 px-4 py-3">
@@ -734,41 +816,52 @@ export function TasksClient() {
                       </td>
 
                       <td className="px-4 py-3.5">
-                        <select
-                          aria-label={`Trạng thái ${task.title}`}
-                          value={task.status}
-                          onChange={(e) =>
-                            void handleInlinePatch(task.id, {
-                              status: e.target.value as TaskStatus,
-                            })
-                          }
-                          className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs font-medium text-slate-800 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-                        >
-                          {TASK_STATUS_LIST.map((st) => (
-                            <option key={st} value={st}>
-                              {TASK_STATUS_META[st].label}
-                            </option>
-                          ))}
-                        </select>
+                        {density === 'compact' ? (
+                          <TaskStatusBadge status={task.status} size="sm" />
+                        ) : (
+                          <select
+                            aria-label={`Trạng thái ${task.title}`}
+                            value={task.status}
+                            onChange={(e) =>
+                              void handleInlinePatch(task.id, {
+                                status: e.target.value as TaskStatus,
+                              })
+                            }
+                            className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs font-medium text-slate-800 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                          >
+                            {TASK_STATUS_LIST.map((st) => (
+                              <option key={st} value={st}>
+                                {TASK_STATUS_META[st].label}
+                              </option>
+                            ))}
+                          </select>
+                        )}
                       </td>
 
                       <td className="px-4 py-3.5">
-                        <select
-                          aria-label={`Ưu tiên ${task.title}`}
-                          value={task.priority}
-                          onChange={(e) =>
-                            void handleInlinePatch(task.id, {
-                              priority: e.target.value as TaskPriority,
-                            })
-                          }
-                          className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs font-medium text-slate-800 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-                        >
-                          {TASK_PRIORITY_LIST.map((pr) => (
-                            <option key={pr} value={pr}>
-                              {TASK_PRIORITY_META[pr].label}
-                            </option>
-                          ))}
-                        </select>
+                        {density === 'compact' ? (
+                          <TaskPriorityBadge
+                            priority={task.priority}
+                            size="sm"
+                          />
+                        ) : (
+                          <select
+                            aria-label={`Ưu tiên ${task.title}`}
+                            value={task.priority}
+                            onChange={(e) =>
+                              void handleInlinePatch(task.id, {
+                                priority: e.target.value as TaskPriority,
+                              })
+                            }
+                            className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs font-medium text-slate-800 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                          >
+                            {TASK_PRIORITY_LIST.map((pr) => (
+                              <option key={pr} value={pr}>
+                                {TASK_PRIORITY_META[pr].label}
+                              </option>
+                            ))}
+                          </select>
+                        )}
                       </td>
 
                       <td className="px-4 py-3.5">

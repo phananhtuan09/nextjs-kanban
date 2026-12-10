@@ -5,36 +5,59 @@ import {
 } from '@/lib/constants';
 import type { ProjectStatus, TaskPriority, TaskStatus } from '@/types';
 
-export function TaskStatusBadge({ status }: { status: TaskStatus }) {
+type BadgeSize = 'sm' | 'md';
+
+const BADGE_SIZE_CLASSES: Record<BadgeSize, string> = {
+  sm: 'gap-1 px-1.5 py-0 text-[10px]',
+  md: 'gap-1.5 px-2.5 py-0.5 text-xs',
+};
+
+function badgeClass(size: BadgeSize): string {
+  return `inline-flex items-center rounded-full border font-medium ${BADGE_SIZE_CLASSES[size]}`;
+}
+
+export function TaskStatusBadge({
+  status,
+  size = 'sm',
+}: {
+  status: TaskStatus;
+  size?: BadgeSize;
+}) {
   const meta = TASK_STATUS_META[status];
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${meta.badgeClass}`}
-    >
+    <span className={`${badgeClass(size)} ${meta.badgeClass}`}>
       <span className={`h-1.5 w-1.5 rounded-full ${meta.dotClass}`} />
       {meta.label}
     </span>
   );
 }
 
-export function TaskPriorityBadge({ priority }: { priority: TaskPriority }) {
+export function TaskPriorityBadge({
+  priority,
+  size = 'sm',
+}: {
+  priority: TaskPriority;
+  size?: BadgeSize;
+}) {
   const meta = TASK_PRIORITY_META[priority];
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${meta.badgeClass}`}
-    >
+    <span className={`${badgeClass(size)} ${meta.badgeClass}`}>
       <span className={`h-1.5 w-1.5 rounded-full ${meta.dotClass}`} />
       {meta.label}
     </span>
   );
 }
 
-export function ProjectStatusBadge({ status }: { status: ProjectStatus }) {
+export function ProjectStatusBadge({
+  status,
+  size = 'sm',
+}: {
+  status: ProjectStatus;
+  size?: BadgeSize;
+}) {
   const meta = PROJECT_STATUS_META[status];
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${meta.badgeClass}`}
-    >
+    <span className={`${badgeClass(size)} ${meta.badgeClass}`}>
       <span className={`h-1.5 w-1.5 rounded-full ${meta.dotClass}`} />
       {meta.label}
     </span>
