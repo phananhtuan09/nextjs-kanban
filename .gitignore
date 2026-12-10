@@ -39,3 +39,6 @@ next-env.d.ts
 data/*.db
 data/*.db-wal
 data/*.db-shm
+
+# runtime e2e evidence (validate-change)
+.runtime-e2e/
