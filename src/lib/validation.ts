@@ -145,6 +145,16 @@ export const updateTaskSchema = z
     message: 'Cần ít nhất 1 trường để cập nhật',
   });
 
+export const bulkCreateTasksSchema = z.object({
+  projectId: z.coerce
+    .number()
+    .int('Dự án không hợp lệ')
+    .positive('Dự án không hợp lệ'),
+  status: z.string().optional().default('todo'),
+  priority: z.string().optional().default('medium'),
+  titles: z.array(z.string()).min(1, 'Cần ít nhất 1 công việc'),
+});
+
 export const bulkUpdateTasksSchema = z
   .object({
     ids: z

@@ -12,6 +12,7 @@ import {
   Plus,
   Search,
 } from 'lucide-react';
+import { BulkCreateTasksModal } from '@/components/kanban/BulkCreateTasksModal';
 import { TaskDrawer } from '@/components/kanban/TaskDrawer';
 import { QuickCreateTaskModal } from '@/components/layout/QuickCreateTaskModal';
 import { useToast } from '@/components/providers/ToastProvider';
@@ -70,6 +71,7 @@ export function KanbanBoardClient({ projectId }: { projectId: number }) {
   // Drawer & Create Modal
   const [activeTaskId, setActiveTaskId] = useState<number | null>(null);
   const [createModalOpen, setCreateModalOpen] = useState(false);
+  const [bulkCreateOpen, setBulkCreateOpen] = useState(false);
 
   const loadBoard = useCallback(
     async (signal?: AbortSignal) => {
@@ -386,6 +388,15 @@ export function KanbanBoardClient({ projectId }: { projectId: number }) {
                 {TASK_PRIORITY_META[pr].label}
               </button>
             ))}
+            <Button
+              size="sm"
+              variant="secondary"
+              icon={<Plus className="h-3.5 w-3.5" />}
+              className="ml-1"
+              onClick={() => setBulkCreateOpen(true)}
+            >
+              Thêm nhiều task
+            </Button>
           </div>
 
           <div className="relative w-full sm:w-64">
@@ -637,6 +648,12 @@ export function KanbanBoardClient({ projectId }: { projectId: number }) {
         open={createModalOpen}
         onClose={() => setCreateModalOpen(false)}
         defaultProjectId={projectId}
+      />
+
+      <BulkCreateTasksModal
+        open={bulkCreateOpen}
+        onClose={() => setBulkCreateOpen(false)}
+        projectId={projectId}
       />
     </div>
   );
