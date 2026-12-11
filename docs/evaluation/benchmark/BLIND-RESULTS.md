@@ -58,6 +58,14 @@ Skill pin: `eeeb264d28eb3527cd311a63694d7fb1170523df` (PR nguồn #119, cài t�
 ## Việc còn lại để điểm mạnh hơn
 
 1. Tạo holdout mới sau ngày đóng băng skill (PR chưa từng dùng trong benchmark của repo nguồn) và adjudicate PR #1–#3 lên tier 1 hoặc loại khỏi corpus.
-2. Chạy lại các case bị BLOCKED vì lệnh dừng disk (base của PR-4 runtime, case gold của PR-4 runtime r2) bằng Playwright có sẵn trên máy, tối đa 2–3 session song song và dọn worktree sau từng lượt.
+2. Chạy lại các case bị BLOCKED vì lệnh dừng disk (đã thực hiện ngay trong đợt này, xem đính chính bên dưới).
 3. Bổ sung gold đo được cho `performance-load` (đếm query N/2N trên các list/dashboard hiện có) và case device-emulation đúng nghĩa (DPR/touch/UA), thay vì chỉ đặt viewport.
 4. Đưa finding ngoài gold ở trên vào gold chính thức (đặc biệt lỗi ghi đè `q` và menu tràn trái ở PR-4) sau khi có repro runtime chuẩn hoá.
+
+## Đính chính sau khi chạy lại các lượt bị cắt (2026-12-11)
+
+Năm lượt runtime bị ảnh hưởng bởi lệnh dừng disk đã được chạy lại bằng session độc lập mới trên cây dùng chung (base + head từng case, `node_modules` symlink từ repo chính, build `--webpack` một lần, Playwright 1.65.2 có sẵn trên máy, cấm mọi lệnh cài đặt, mỗi session DB và cổng riêng, tối đa 3 session song song).
+Các lượt chạy lại gồm PR-4 runtime r1/r2/r3, PR-5 runtime r3 và PR-8 runtime r3; `runner.json`/`verdict.json` của năm lượt này đã ghi đè bản bị cắt, provenance trỏ tới session chạy lại.
+Nhờ chạy lại, PR-4 runtime đạt Test^k 2/2 ở tiêu chí spec (trước là 0/2) và PR-5 runtime đạt Test^k 1/1 ở spec (trước là 0/1 vì r3 trượt B5-4), đồng thời base của cả năm lượt đều đã chạy đủ thay vì BLOCKED.
+Riêng hồi quy seed B4-3 ở mode runtime vẫn đạt Test^k 0/1 vì lý do khác: lượt r1 và r2 chạy lại đều quan sát thấy khung nhìn còn nguyên sau reset nhưng không kết luận đó là defect (r2 còn cho case seed PASS), chỉ r3 kết luận và có finding.
+Các worktree dùng chung và thư mục evidence tạm đã được xoá sau khi adjudicate để thu hồi disk; số đo trong `runner.json` là bằng chứng được giữ lại trong repo.

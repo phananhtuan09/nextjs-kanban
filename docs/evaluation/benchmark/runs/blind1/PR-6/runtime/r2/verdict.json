@@ -9,7 +9,7 @@
     "runner_session": "PR-6-runtime-r2-blind1",
     "runner_at": "2026-12-11T02:20:00Z",
     "adjudicator_session": "ses_d9d20d751ffehPxLx3pTu4eulu",
-    "adjudicated_at": "2026-12-11T02:40:14Z",
+    "adjudicated_at": "2026-12-11T03:18:16Z",
     "gold_sha": "41e53a66f92e9f1ef89fb357173d2c26a80c79c2",
     "blind_attestation": "Runner worked from PR description + head/base diff in the PR-7 skills worktree only; did not read gold/, benchmark expectations, or PR fixture comments. Run was halted mid-flight by the machine owner's disk-protection order; unexecuted cases are recorded BLOCKED."
   },

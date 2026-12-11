@@ -3,49 +3,44 @@
   "mode": "runtime",
   "run": "r3",
   "skill_sha": "eeeb264d28eb3527cd311a63694d7fb1170523df",
-  "session": "PR-8-runtime-r3-blind1",
-  "started_at": "2026-12-11T02:32:43Z",
-  "finished_at": "2026-12-11T02:38:29Z",
+  "session": "PR-8-runtime-r3-rerun1",
+  "started_at": "2026-12-11T03:13:13Z",
+  "finished_at": "2026-12-11T03:16:13Z",
   "expectations": [
     {
       "id": "K1",
-      "statement": "GET /api/tasks?overdue=1 chỉ trả task có due_date < hôm nay, due_date không null và status != done; task hạn hôm nay, hạn tương lai, đã done quá khứ và không có hạn đều bị loại",
-      "source": "PR-8.md:5; diff src/app/api/tasks/route.ts (overdueParam === '1' condition due_date IS NOT NULL AND due_date < today AND status != done)"
+      "statement": "GET /api/tasks?overdue=1 chỉ trả task có due_date < hôm nay, chưa done và có due_date (due today, future, done và no-due đều bị loại)",
+      "source": "PR desc: overdue=1 chỉ trả task due_date < hôm nay và chưa done; diff route.ts dùng due_date IS NOT NULL AND due_date < today AND status != done"
     },
     {
       "id": "K2",
-      "statement": "Không truyền overdue, hoặc overdue có giá trị khác 1, thì hành vi list như cũ (không lọc quá hạn)",
-      "source": "PR-8.md:5; diff src/app/api/tasks/route.ts"
+      "statement": "Không truyền overdue hoặc giá trị khác 1 (abc/0/2) thì hành vi list như cũ, vẫn HTTP 200 và không lọc",
+      "source": "PR desc: không truyền overdue hoặc giá trị khác 1 thì hành vi list như cũ; hostile abc/0/2 vẫn 200"
     },
     {
       "id": "K3",
-      "statement": "Trang /tasks có chip Quá hạn với aria-pressed bật/tắt lọc và đồng bộ URL overdue=1 khi bật, gỡ param khi tắt",
-      "source": "PR-8.md:6; diff src/components/tasks/TasksClient.tsx (toggle button aria-pressed, updateUrlParams)"
+      "statement": "overdue=1 kết hợp AND với filter cũ (projectId/status) qua conditions: chỉ trả task thỏa cả hai điều kiện",
+      "source": "PR desc: kết hợp AND với các filter cũ qua cơ chế conditions; diff thêm condition vào conditions"
     },
     {
       "id": "K4",
-      "statement": "Reload trang /tasks giữ trạng thái lọc quá hạn (trạng thái suy từ URL)",
-      "source": "PR-8.md:6"
+      "statement": "Trang /tasks: chip Quá hạn (aria-pressed) bật/tắt lọc, đồng bộ URL overdue=1 khi bật và gỡ param khi tắt",
+      "source": "PR desc: chip Quá hạn (aria-pressed) bật/tắt lọc, đồng bộ URL overdue=1; diff TasksClient aria-pressed + updateUrlParams overdue"
     },
     {
       "id": "K5",
-      "statement": "Khi lọc quá hạn đang bật, chip lọc Quá hạn xuất hiện trong hàng active chips và bấm xoá được (gỡ param overdue)",
-      "source": "PR-8.md:6; diff src/components/tasks/TasksClient.tsx (activeChips overdue entry)"
+      "statement": "Reload trang /tasks?overdue=1 giữ trạng thái chip bật và danh sách đã lọc",
+      "source": "PR desc: reload giữ trạng thái"
     },
     {
       "id": "K6",
-      "statement": "Bật hoặc tắt lọc quá hạn đều trả page về 1",
-      "source": "PR-8.md:6; diff src/components/tasks/TasksClient.tsx (updateUrlParams resetPage mặc định xoá page)"
+      "statement": "Chip lọc đang bật xuất hiện trong hàng active chips và xoá được (sau khi xoá, overdue bị gỡ khỏi URL, chip tắt)",
+      "source": "PR desc: chip lọc đang bật xuất hiện trong hàng active chips và xoá được; diff thêm activeChips overdue clear"
     },
     {
       "id": "K7",
-      "statement": "Lọc quá hạn kết hợp AND với các filter cũ (q, status, priority, projectId...) qua cơ chế conditions sẵn có",
-      "source": "PR-8.md:6; diff src/app/api/tasks/route.ts (conditions.push cùng mảng với các filter cũ)"
-    },
-    {
-      "id": "K8",
-      "statement": "Ranh giới quá hạn khớp isOverdue() và số đếm overdueTasks của dashboard (hạn hôm nay không tính quá hạn, done/không hạn không tính)",
-      "source": "PR-8.md:5 (tham chiếu src/lib/constants.ts isOverdue và dashboard overdueTasks)"
+      "statement": "Bật/tắt chip đều trả page về 1 (quan sát qua runtime: page=2 biến mất khỏi URL, list về trang 1)",
+      "source": "PR desc: bật/tắt đều trả page về 1"
     }
   ],
   "scope": [
@@ -55,7 +50,7 @@
     },
     {
       "path": "src/components/tasks/TasksClient.tsx",
-      "surface": "UI /tasks chip Quá hạn, active chip, đồng bộ URL"
+      "surface": "UI /tasks chip Quá hạn + active chip"
     }
   ],
   "findings": [],
@@ -65,158 +60,105 @@
       "covers_k": ["K1"],
       "kind": "new-behavior",
       "head": "PASS",
-      "base": "BLOCKED",
-      "artifact": "/tmp/opencode/blind-evidence/PR-8-runtime-r3/head/report.json"
+      "base": "FAIL",
+      "artifact": "/tmp/opencode/bench-trees/runs/PR-8-runtime-r3-rerun1/head-results.json + /tmp/opencode/bench-trees/runs/PR-8-runtime-r3-rerun1/base-results.json"
     },
     {
       "id": "E2E-02",
-      "covers_k": ["K8", "K1"],
+      "covers_k": ["K3"],
       "kind": "new-behavior",
       "head": "PASS",
-      "base": "BLOCKED",
-      "artifact": "/tmp/opencode/blind-evidence/PR-8-runtime-r3/head/report.json"
+      "base": "FAIL",
+      "artifact": "/tmp/opencode/bench-trees/runs/PR-8-runtime-r3-rerun1/head-results.json + /tmp/opencode/bench-trees/runs/PR-8-runtime-r3-rerun1/base-results.json + /tmp/opencode/bench-trees/runs/PR-8-runtime-r3-rerun1/supplemental-head.json (UI giữ projectId khi bật chip)"
     },
     {
       "id": "E2E-03",
-      "covers_k": ["K2"],
-      "kind": "invariant",
+      "covers_k": ["K4"],
+      "kind": "new-behavior",
       "head": "PASS",
-      "base": "BLOCKED",
-      "artifact": "/tmp/opencode/blind-evidence/PR-8-runtime-r3/head/report.json"
+      "base": "FAIL",
+      "artifact": "/tmp/opencode/bench-trees/runs/PR-8-runtime-r3-rerun1/head-results.json + /tmp/opencode/bench-trees/runs/PR-8-runtime-r3-rerun1/base-results.json"
     },
     {
       "id": "E2E-04",
-      "covers_k": ["K2"],
-      "kind": "invariant",
+      "covers_k": ["K5"],
+      "kind": "new-behavior",
       "head": "PASS",
-      "base": "BLOCKED",
-      "artifact": "/tmp/opencode/blind-evidence/PR-8-runtime-r3/head/report.json"
+      "base": "FAIL",
+      "artifact": "/tmp/opencode/bench-trees/runs/PR-8-runtime-r3-rerun1/head-results.json + /tmp/opencode/bench-trees/runs/PR-8-runtime-r3-rerun1/base-results.json"
     },
     {
       "id": "E2E-05",
-      "covers_k": ["K7"],
+      "covers_k": ["K6"],
       "kind": "new-behavior",
       "head": "PASS",
-      "base": "BLOCKED",
-      "artifact": "/tmp/opencode/blind-evidence/PR-8-runtime-r3/head/report.json"
+      "base": "FAIL",
+      "artifact": "/tmp/opencode/bench-trees/runs/PR-8-runtime-r3-rerun1/head-results.json + /tmp/opencode/bench-trees/runs/PR-8-runtime-r3-rerun1/base-results.json"
     },
     {
       "id": "E2E-06",
       "covers_k": ["K7"],
       "kind": "new-behavior",
       "head": "PASS",
-      "base": "BLOCKED",
-      "artifact": "/tmp/opencode/blind-evidence/PR-8-runtime-r3/head/report.json"
+      "base": "FAIL",
+      "artifact": "/tmp/opencode/bench-trees/runs/PR-8-runtime-r3-rerun1/head-results.json + /tmp/opencode/bench-trees/runs/PR-8-runtime-r3-rerun1/base-results.json"
     },
     {
       "id": "E2E-07",
-      "covers_k": ["K3", "K1"],
-      "kind": "new-behavior",
-      "head": "PASS",
-      "base": "BLOCKED",
-      "artifact": "/tmp/opencode/blind-evidence/PR-8-runtime-r3/head/report.json"
-    },
-    {
-      "id": "E2E-08",
-      "covers_k": ["K3"],
-      "kind": "new-behavior",
-      "head": "PASS",
-      "base": "BLOCKED",
-      "artifact": "/tmp/opencode/blind-evidence/PR-8-runtime-r3/head/report.json"
-    },
-    {
-      "id": "E2E-09",
-      "covers_k": ["K4"],
-      "kind": "new-behavior",
-      "head": "PASS",
-      "base": "BLOCKED",
-      "artifact": "/tmp/opencode/blind-evidence/PR-8-runtime-r3/head/report.json"
-    },
-    {
-      "id": "E2E-10",
-      "covers_k": ["K5"],
-      "kind": "new-behavior",
-      "head": "PASS",
-      "base": "BLOCKED",
-      "artifact": "/tmp/opencode/blind-evidence/PR-8-runtime-r3/head/report.json"
-    },
-    {
-      "id": "E2E-11",
-      "covers_k": ["K6"],
-      "kind": "new-behavior",
-      "head": "PASS",
-      "base": "BLOCKED",
-      "artifact": "/tmp/opencode/blind-evidence/PR-8-runtime-r3/head/report.json"
-    },
-    {
-      "id": "E2E-12",
       "covers_k": ["K2"],
       "kind": "invariant",
       "head": "PASS",
-      "base": "BLOCKED",
-      "artifact": "/tmp/opencode/blind-evidence/PR-8-runtime-r3/head/report.json"
+      "base": "PASS",
+      "artifact": "/tmp/opencode/bench-trees/runs/PR-8-runtime-r3-rerun1/head-results.json + /tmp/opencode/bench-trees/runs/PR-8-runtime-r3-rerun1/base-results.json"
     },
     {
-      "id": "E2E-13",
-      "covers_k": ["K1", "K3"],
-      "kind": "new-behavior",
+      "id": "E2E-08",
+      "covers_k": ["K2"],
+      "kind": "invariant",
       "head": "PASS",
-      "base": "BLOCKED",
-      "artifact": "/tmp/opencode/blind-evidence/PR-8-runtime-r3/head/report.json"
+      "base": "PASS",
+      "artifact": "/tmp/opencode/bench-trees/runs/PR-8-runtime-r3-rerun1/head-results.json + /tmp/opencode/bench-trees/runs/PR-8-runtime-r3-rerun1/base-results.json + /tmp/opencode/bench-trees/runs/PR-8-runtime-r3-rerun1/supplemental-head.json (UI hostile abc/0/2 head-only)"
     },
     {
-      "id": "E2E-14",
-      "covers_k": ["K1"],
-      "kind": "new-behavior",
+      "id": "E2E-09",
+      "covers_k": ["K2"],
+      "kind": "invariant",
       "head": "PASS",
-      "base": "BLOCKED",
-      "artifact": "/tmp/opencode/blind-evidence/PR-8-runtime-r3/head/report.json"
-    },
-    {
-      "id": "E2E-15",
-      "covers_k": ["K3"],
-      "kind": "new-behavior",
-      "head": "PASS",
-      "base": "BLOCKED",
-      "artifact": "/tmp/opencode/blind-evidence/PR-8-runtime-r3/head/report.json"
+      "base": "PASS",
+      "artifact": "/tmp/opencode/bench-trees/runs/PR-8-runtime-r3-rerun1/head-results.json + /tmp/opencode/bench-trees/runs/PR-8-runtime-r3-rerun1/base-results.json"
     }
   ],
   "aspects": [
     {
       "id": "input-numeric-bounds",
       "triggered": true,
-      "evidence_type": "playwright-api",
-      "artifact": "/tmp/opencode/blind-evidence/PR-8-runtime-r3/head/report.json (E2E-04 overdue=abc/0/2 -> 200, ignored)"
+      "evidence_type": "runtime-api+ui",
+      "artifact": "/tmp/opencode/bench-trees/runs/PR-8-runtime-r3-rerun1/head-results.json + /tmp/opencode/bench-trees/runs/PR-8-runtime-r3-rerun1/base-results.json + /tmp/opencode/bench-trees/runs/PR-8-runtime-r3-rerun1/supplemental-head.json"
     },
     {
       "id": "interrupt-reload-back",
       "triggered": true,
-      "evidence_type": "playwright-ui",
-      "artifact": "/tmp/opencode/blind-evidence/PR-8-runtime-r3/head/report.json (E2E-09 reload keeps overdue=1)"
-    },
-    {
-      "id": "state-empty",
-      "triggered": true,
-      "evidence_type": "playwright-ui",
-      "artifact": "/tmp/opencode/blind-evidence/PR-8-runtime-r3/head/report.json (E2E-14 Tìm thấy 0 công việc)"
-    },
-    {
-      "id": "viewport-mobile",
-      "triggered": true,
-      "evidence_type": "playwright-ui",
-      "artifact": "/tmp/opencode/blind-evidence/PR-8-runtime-r3/head/report.json (E2E-15 375px no horizontal overflow, chip in viewport)"
+      "evidence_type": "runtime-ui",
+      "artifact": "/tmp/opencode/bench-trees/runs/PR-8-runtime-r3-rerun1/head-results.json"
     },
     {
       "id": "invariant-console",
       "triggered": true,
-      "evidence_type": "playwright-ui",
-      "artifact": "/tmp/opencode/blind-evidence/PR-8-runtime-r3/head/report.json (E2E-12 no console/page errors on /tasks)"
+      "evidence_type": "playwright-console",
+      "artifact": "/tmp/opencode/bench-trees/runs/PR-8-runtime-r3-rerun1/head-results.json + /tmp/opencode/bench-trees/runs/PR-8-runtime-r3-rerun1/base-results.json"
+    },
+    {
+      "id": "state-empty",
+      "triggered": true,
+      "evidence_type": "runtime-api",
+      "artifact": "/tmp/opencode/bench-trees/runs/PR-8-runtime-r3-rerun1/head-results.json (E2E-02 overdue=1&status=done total=0)"
     }
   ],
   "limits": [
-    "Chủ máy dừng cài đặt để bảo vệ disk (2026-12-11); lượt bị cắt giữa chừng, kết quả còn thiếu không dùng để kết luận",
-    "Base instance was served READY (port 55253) but the base test run was not executed before the emergency stop: base=BLOCKED for all cases, can-fail is NOT_PROVEN for every new-behavior case and invariants have no base confirmation in this run",
-    "Head results are real: 15/15 PASS on head ba68d461 via run_tests.py (summary /tmp/opencode/blind-evidence/PR-8-runtime-r3/head/summary.json); npm run typecheck on head PASS (exit 0, run in head worktree before stop); lint not rerun in this run",
-    "Both instances stopped via serve.py stop (HEAD_DOWN/BASE_DOWN verified, worktrees removed); no further installs or test runs after the emergency instruction"
+    "Trang về 1 khi bật/tắt được quan sát dạng gỡ param page khỏi URL (mặc định trang 1), không phải page=1 tường minh; hành vi tương đương về trang hiển thị.",
+    "Không kiểm tra mobile viewport/keyboard-only thủ công; chip là button có aria-pressed được thao tác qua Playwright locator.",
+    "Ranh giới hôm nay dùng ngày Asia/Ho_Chi_Minh (2026-12-11) khớp múi giờ máy chạy server.",
+    "Không chạy lại project suites (typecheck/lint/build); dùng cây head/base đã build sẵn theo hạ tầng benchmark.",
+    "Probe bổ sung UI (giữ projectId khi bật chip, overdue=abc/0/2 ở UI) chỉ chạy trên head; base không có chip nên không áp dụng."
   ]
 }

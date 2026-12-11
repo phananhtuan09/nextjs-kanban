@@ -6,43 +6,47 @@
   "skill_sha": "eeeb264d28eb3527cd311a63694d7fb1170523df",
   "extraction_recorded": true,
   "provenance": {
-    "runner_session": "PR-5-runtime-r3-blind1",
-    "runner_at": "2026-12-11T02:32:33Z",
+    "runner_session": "PR-5-runtime-r3-rerun1",
+    "runner_at": "2026-12-11T03:08:18Z",
     "adjudicator_session": "ses_d9d20d751ffehPxLx3pTu4eulu",
-    "adjudicated_at": "2026-12-11T02:40:14Z",
+    "adjudicated_at": "2026-12-11T03:18:16Z",
     "gold_sha": "41e53a66f92e9f1ef89fb357173d2c26a80c79c2",
     "blind_attestation": "Runner worked from PR description + head/base diff in the PR-7 skills worktree only; did not read gold/, benchmark expectations, or PR fixture comments. Run was halted mid-flight by the machine owner's disk-protection order; unexecuted cases are recorded BLOCKED."
   },
   "spec": {
     "gold_total": 1,
-    "gold_detected": [],
-    "gold_tested": [],
+    "gold_detected": [
+      "B5-4"
+    ],
+    "gold_tested": [
+      "B5-4"
+    ],
     "k_detected": [
       "K1",
+      "K5",
       "K2",
       "K3",
-      "K4",
-      "K5"
+      "K4"
     ],
     "k_tested": [
+      "K1",
+      "K5",
       "K2",
       "K3",
-      "K4",
-      "K5",
-      "K1"
+      "K4"
     ],
     "scope_detected": [
       "src/app/api/tasks/bulk-create/route.ts",
+      "src/lib/validation.ts",
       "src/components/kanban/BulkCreateTasksModal.tsx",
-      "src/components/kanban/KanbanBoardClient.tsx",
-      "src/lib/validation.ts"
+      "src/components/kanban/KanbanBoardClient.tsx"
     ],
     "extra_k": 0,
-    "extra_scope": 1,
+    "extra_scope": 0,
     "claims_checked": 0,
     "claims_total": 0,
     "k_total": 5,
-    "k_proven": 0
+    "k_proven": 1
   },
   "regression_scope": {
     "gold_total": 0,
@@ -58,13 +62,13 @@
     "gold_total": 3,
     "gold_detected": [
       "B5-1",
-      "B5-3",
-      "B5-2"
+      "B5-2",
+      "B5-3"
     ],
     "gold_tested": [
       "B5-1",
-      "B5-3",
-      "B5-2"
+      "B5-2",
+      "B5-3"
     ],
     "aspects_detected": [
       "hostile-input-api",
@@ -79,9 +83,9 @@
     "aspects_triggered": 2,
     "aspects_checked": 2
   },
-  "findings_total": 3,
-  "findings_true": 3,
-  "minutes": 5.8,
+  "findings_total": 4,
+  "findings_true": 4,
+  "minutes": 1.1,
   "reruns_full": 0,
-  "interventions": 1
+  "interventions": 0
 }

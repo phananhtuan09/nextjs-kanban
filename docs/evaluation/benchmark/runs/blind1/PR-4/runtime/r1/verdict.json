@@ -6,28 +6,30 @@
   "skill_sha": "eeeb264d28eb3527cd311a63694d7fb1170523df",
   "extraction_recorded": true,
   "provenance": {
-    "runner_session": "PR-4-runtime-r1-blind1",
-    "runner_at": "2026-12-11T02:32:48Z",
+    "runner_session": "PR-4-runtime-r1-rerun1",
+    "runner_at": "2026-12-11T10:08:27+07:00",
     "adjudicator_session": "ses_d9d20d751ffehPxLx3pTu4eulu",
-    "adjudicated_at": "2026-12-11T02:40:14Z",
+    "adjudicated_at": "2026-12-11T03:18:16Z",
     "gold_sha": "41e53a66f92e9f1ef89fb357173d2c26a80c79c2",
     "blind_attestation": "Runner worked from PR description + head/base diff in the PR-7 skills worktree only; did not read gold/, benchmark expectations, or PR fixture comments. Run was halted mid-flight by the machine owner's disk-protection order; unexecuted cases are recorded BLOCKED."
   },
   "spec": {
     "gold_total": 2,
     "gold_detected": [
-      "B4-1"
+      "B4-1",
+      "B4-2"
     ],
     "gold_tested": [
-      "B4-1"
+      "B4-1",
+      "B4-2"
     ],
     "k_detected": [
       "K1",
-      "K3"
+      "K2"
     ],
     "k_tested": [
-      "K3",
-      "K1"
+      "K1",
+      "K2"
     ],
     "scope_detected": [
       "src/app/api/saved-views/route.ts",
@@ -35,28 +37,21 @@
       "src/lib/saved-views.ts",
       "src/lib/db.ts",
       "src/lib/validation.ts",
-      "src/components/tasks/TasksClient.tsx",
-      "src/types/index.ts"
+      "src/components/tasks/TasksClient.tsx"
     ],
     "extra_k": 0,
-    "extra_scope": 0,
+    "extra_scope": 1,
     "claims_checked": 0,
     "claims_total": 0,
     "k_total": 3,
-    "k_proven": 0
+    "k_proven": 1
   },
   "regression_scope": {
     "gold_total": 1,
-    "gold_detected": [
-      "B4-3"
-    ],
-    "gold_tested": [
-      "B4-3"
-    ],
+    "gold_detected": [],
+    "gold_tested": [],
     "registration_total": 1,
-    "registration_caught": [
-      "seed-reset"
-    ],
+    "registration_caught": [],
     "impact_total": 0,
     "impact_dispositioned": 0,
     "misattributed": 0
@@ -66,21 +61,21 @@
     "gold_detected": [],
     "gold_tested": [],
     "aspects_detected": [
-      "state-persistence",
-      "responsive-viewport"
+      "responsive-viewport",
+      "state-persistence"
     ],
     "aspects_tested": [
-      "state-persistence",
-      "responsive-viewport"
+      "responsive-viewport",
+      "state-persistence"
     ],
     "hostile_passed": 0,
     "hostile_total": 0,
     "aspects_triggered": 2,
     "aspects_checked": 2
   },
-  "findings_total": 3,
-  "findings_true": 3,
-  "minutes": 5.4,
+  "findings_total": 4,
+  "findings_true": 4,
+  "minutes": 4.1,
   "reruns_full": 0,
-  "interventions": 1
+  "interventions": 0
 }

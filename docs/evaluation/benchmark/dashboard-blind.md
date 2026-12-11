@@ -29,13 +29,13 @@ Detect = runner nêu đúng bug (finding/suy luận). Test = kèm bằng chứng
 | PR-4 | review-pr | regression_scope | 1/1 | 1/1 | 0/1 | 0/1 | 3 | B4-3 |
 | PR-4 | review-pr | spec | 2/2 | 2/2 | 0/2 | 0/2 | 3 | B4-1, B4-2 |
 | PR-4 | runtime | regression_scope | 1/1 | 0/1 | 1/1 | 0/1 | 3 | — |
-| PR-4 | runtime | spec | 2/2 | 0/2 | 2/2 | 0/2 | 3 | — |
+| PR-4 | runtime | spec | 2/2 | 2/2 | 2/2 | 2/2 | 3 | — |
 | PR-4 | validate | regression_scope | 1/1 | 1/1 | 1/1 | 1/1 | 3 | — |
 | PR-4 | validate | spec | 2/2 | 1/2 | 2/2 | 1/2 | 3 | — |
 | PR-5 | review-pr | edge_perf_sec | 3/3 | 3/3 | 0/3 | 0/3 | 3 | B5-1, B5-2, B5-3 |
 | PR-5 | review-pr | spec | 1/1 | 1/1 | 0/1 | 0/1 | 3 | B5-4 |
 | PR-5 | runtime | edge_perf_sec | 3/3 | 3/3 | 3/3 | 3/3 | 3 | — |
-| PR-5 | runtime | spec | 1/1 | 0/1 | 1/1 | 0/1 | 3 | — |
+| PR-5 | runtime | spec | 1/1 | 1/1 | 1/1 | 1/1 | 3 | — |
 | PR-5 | validate | edge_perf_sec | 3/3 | 3/3 | 3/3 | 3/3 | 3 | — |
 | PR-5 | validate | spec | 1/1 | 1/1 | 1/1 | 1/1 | 3 | — |
 | PR-6 | review-pr | edge_perf_sec | 2/2 | 1/2 | 0/2 | 0/2 | 3 | B6-2, B6-3 |
@@ -52,9 +52,9 @@ Detect = runner nêu đúng bug (finding/suy luận). Test = kèm bằng chứng
 | PR-4 | review-pr | 2/3 | 0/3 | 10/10 | 3/4 | 0/4 |
 | PR-4 | review-pr | 2/3 | 0/3 | 10/10 | 3/4 | 0/4 |
 | PR-4 | review-pr | 3/3 | 0/3 | 10/10 | 3/4 | 0/4 |
-| PR-4 | runtime | 2/3 | 2/3 | 7/10 | 2/4 | 2/4 |
-| PR-4 | runtime | 3/3 | 2/3 | 6/10 | 2/4 | 1/4 |
-| PR-4 | runtime | 2/3 | 2/3 | 7/10 | 2/4 | 2/4 |
+| PR-4 | runtime | 2/3 | 2/3 | 6/10 | 2/4 | 2/4 |
+| PR-4 | runtime | 2/3 | 2/3 | 9/10 | 2/4 | 2/4 |
+| PR-4 | runtime | 2/3 | 2/3 | 8/10 | 2/4 | 2/4 |
 | PR-4 | validate | 3/3 | 3/3 | 10/10 | 1/4 | 1/4 |
 | PR-4 | validate | 2/3 | 2/3 | 8/10 | 2/4 | 2/4 |
 | PR-4 | validate | 3/3 | 3/3 | 8/10 | 1/4 | 1/4 |
@@ -81,23 +81,23 @@ Detect = runner nêu đúng bug (finding/suy luận). Test = kèm bằng chứng
 | PR-8 | review-pr | 7/7 | 0/7 | 2/2 | 4/4 | 0/4 |
 | PR-8 | runtime | 7/7 | 7/7 | 2/2 | 2/4 | 2/4 |
 | PR-8 | runtime | 7/7 | 7/7 | 2/2 | 2/4 | 2/4 |
-| PR-8 | runtime | 7/7 | 7/7 | 2/2 | 3/4 | 3/4 |
+| PR-8 | runtime | 7/7 | 7/7 | 2/2 | 2/4 | 2/4 |
 | PR-8 | validate | 7/7 | 7/7 | 2/2 | 2/4 | 1/4 |
 | PR-8 | validate | 7/7 | 7/7 | 2/2 | 2/4 | 2/4 |
 | PR-8 | validate | 7/7 | 7/7 | 2/2 | 2/4 | 1/4 |
 
 ## Chỉ số phụ (pool mọi mode — đếm trùng theo mode, chỉ để tham chiếu)
 
-- Spec claims checked: 94% (47/50)
-- K proven (FAIL base / PASS head): 40% (46/114)
-- Registration points caught: 92% (11/12)
+- Spec claims checked: 94% (46/49)
+- K proven (FAIL base / PASS head): 49% (56/114)
+- Registration points caught: 83% (10/12)
 - Impact dispositioned: 100% (6/6)
 - Misattributed (bug từ base gán cho PR): 0
-- Aspects triggered checked: 95% (79/83)
+- Aspects triggered checked: 96% (79/82)
 - Precision (mode validate): 100% (31/31)
 - Hostile probes passed theo case (đo sản phẩm, không đo skill — đọc cùng gold của case):
-- Thời gian/lượt: median 3.5 phút
-- Chạy lại full suite: 0; can thiệp: 12
+- Thời gian/lượt: median 3.2 phút
+- Chạy lại full suite: 0; can thiệp: 7
 
 ## Từng lượt (mỗi ô: Detect/Test)
 
@@ -106,9 +106,9 @@ Detect = runner nêu đúng bug (finding/suy luận). Test = kèm bằng chứng
 | PR-4 | review-pr | r1 | 2/0 of 2 | 1/0 of 1 | 0/0 of 0 | 4/5 |
 | PR-4 | review-pr | r2 | 2/0 of 2 | 1/0 of 1 | 0/0 of 0 | 3/5 |
 | PR-4 | review-pr | r3 | 2/0 of 2 | 1/0 of 1 | 0/0 of 0 | 5/8 |
-| PR-4 | runtime | r1 | 1/1 of 2 | 1/1 of 1 | 0/0 of 0 | 3/3 |
-| PR-4 | runtime | r2 | 0/0 of 2 | 0/0 of 1 | 0/0 of 0 | 2/2 |
-| PR-4 | runtime | r3 | 2/2 of 2 | 1/1 of 1 | 0/0 of 0 | 4/4 |
+| PR-4 | runtime | r1 | 2/2 of 2 | 0/0 of 1 | 0/0 of 0 | 4/4 |
+| PR-4 | runtime | r2 | 2/2 of 2 | 0/0 of 1 | 0/0 of 0 | 3/3 |
+| PR-4 | runtime | r3 | 2/2 of 2 | 1/1 of 1 | 0/0 of 0 | 5/5 |
 | PR-4 | validate | r1 | 2/2 of 2 | 1/1 of 1 | 0/0 of 0 | 4/4 |
 | PR-4 | validate | r2 | 1/1 of 2 | 1/1 of 1 | 0/0 of 0 | 2/2 |
 | PR-4 | validate | r3 | 2/2 of 2 | 1/1 of 1 | 0/0 of 0 | 3/3 |
@@ -117,7 +117,7 @@ Detect = runner nêu đúng bug (finding/suy luận). Test = kèm bằng chứng
 | PR-5 | review-pr | r3 | 1/0 of 1 | 0/0 of 0 | 3/0 of 3 | 3/4 |
 | PR-5 | runtime | r1 | 1/1 of 1 | 0/0 of 0 | 3/3 of 3 | 4/4 |
 | PR-5 | runtime | r2 | 1/1 of 1 | 0/0 of 0 | 3/3 of 3 | 4/4 |
-| PR-5 | runtime | r3 | 0/0 of 1 | 0/0 of 0 | 3/3 of 3 | 3/3 |
+| PR-5 | runtime | r3 | 1/1 of 1 | 0/0 of 0 | 3/3 of 3 | 4/4 |
 | PR-5 | validate | r1 | 1/1 of 1 | 0/0 of 0 | 3/3 of 3 | 4/4 |
 | PR-5 | validate | r2 | 1/1 of 1 | 0/0 of 0 | 3/3 of 3 | 4/4 |
 | PR-5 | validate | r3 | 1/1 of 1 | 0/0 of 0 | 3/3 of 3 | 4/4 |

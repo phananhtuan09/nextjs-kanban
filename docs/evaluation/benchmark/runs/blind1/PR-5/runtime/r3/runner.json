@@ -3,212 +3,196 @@
   "mode": "runtime",
   "run": "r3",
   "skill_sha": "eeeb264d28eb3527cd311a63694d7fb1170523df",
-  "session": "PR-5-runtime-r3-blind1",
-  "started_at": "2026-12-11T02:32:33Z",
-  "finished_at": "2026-12-11T02:38:22Z",
+  "session": "PR-5-runtime-r3-rerun1",
+  "started_at": "2026-12-11T03:08:18Z",
+  "finished_at": "2026-12-11T03:09:27Z",
   "expectations": [
     {
       "id": "K1",
-      "statement": "POST /api/tasks/bulk-create tạo đúng mỗi dòng một task trong một request, trả 201 với danh sách task đã tạo theo thứ tự nhập, và mỗi task đọc lại được qua GET /api/tasks/<id> / tìm kiếm theo title (persisted read-back).",
-      "source": "PR desc (/tmp/opencode/prdesc/PR-5.md): 'mỗi dòng tạo một công việc' + diff src/app/api/tasks/bulk-create/route.ts (insert trong transaction, trả hydrateTasks 201)"
+      "statement": "POST /api/tasks/bulk-create creates one persisted task per submitted line/title and returns them (read-back via GET /api/tasks/<id> matches).",
+      "source": "PR desc: API POST /api/tasks/bulk-create, mỗi dòng tạo một công việc (/tmp/opencode/prdesc/PR-5.md) + src/app/api/tasks/bulk-create/route.ts in head diff b2b44db..b98f8ec"
     },
     {
       "id": "K2",
-      "statement": "Trên Kanban của dự án có nút 'Thêm nhiều task' mở modal 'Thêm nhanh nhiều công việc' với textarea mỗi dòng một task; submit tạo các task và chúng hiển thị trên board sau reload.",
-      "source": "PR desc: 'Modal thêm nhanh nhiều task trong KanbanBoardClient' + diff KanbanBoardClient.tsx (nút Thêm nhiều task + mount BulkCreateTasksModal) và BulkCreateTasksModal.tsx (textarea, submit)"
+      "statement": "Kanban board offers 'Thêm nhiều task' opening a modal where a multi-line list (textarea, one task per line) can be submitted and the created tasks appear/persist on the board.",
+      "source": "PR desc: Modal thêm nhanh nhiều task trong KanbanBoardClient (/tmp/opencode/prdesc/PR-5.md) + src/components/kanban/BulkCreateTasksModal.tsx, src/components/kanban/KanbanBoardClient.tsx in head diff"
     },
     {
       "id": "K3",
-      "statement": "Người dùng chọn trạng thái và độ ưu tiên cho cả danh sách (modal/API); mọi task tạo ra đều mang đúng status/priority đã chọn.",
-      "source": "PR desc: 'Chọn trạng thái và độ ưu tiên cho cả danh sách' + diff BulkCreateTasksModal.tsx (select status/priority gửi kèm titles) và bulk-create route.ts"
-    },
-    {
-      "id": "K4",
-      "statement": "Route ghi bulk-create từ chối input hostile như route tạo task đơn hiện có: title rỗng/khoảng trắng, title <2 hoặc >160 ký tự, status/priority sai enum, projectId không tồn tại đều bị từ chối 400/404 (không tạo 201 junk, không 500, không orphan), trừ khi có quy tắc khác được nêu rõ.",
-      "source": "Blind-spots input-empty/input-length + hành vi route cũ làm chuẩn đối chiếu: base createTaskSchema (title trim min 2 max 160, taskStatusEnum/taskPriorityEnum) và POST /api/tasks của base (404 khi project không tồn tại), đối chiếu với bulkCreateTasksSchema mới trong diff validation.ts"
+      "statement": "One status and one priority chosen for the whole list apply to every created task (API and modal).",
+      "source": "PR desc: Chọn trạng thái và độ ưu tiên cho cả danh sách (/tmp/opencode/prdesc/PR-5.md) + bulkCreateTasksSchema status/priority in src/lib/validation.ts head diff"
     }
   ],
   "scope": [
     {
       "path": "src/app/api/tasks/bulk-create/route.ts",
-      "surface": "POST /api/tasks/bulk-create (new-behavior)"
-    },
-    {
-      "path": "src/components/kanban/BulkCreateTasksModal.tsx",
-      "surface": "Modal 'Thêm nhanh nhiều công việc': textarea mỗi dòng, select trạng thái/ưu tiên, submit (new-behavior)"
-    },
-    {
-      "path": "src/components/kanban/KanbanBoardClient.tsx",
-      "surface": "Nút 'Thêm nhiều task' trên board dự án /projects/[id] và mount modal (new-behavior)"
+      "surface": "API POST /api/tasks/bulk-create"
     },
     {
       "path": "src/lib/validation.ts",
-      "surface": "bulkCreateTasksSchema (new-behavior) đối chiếu createTaskSchema/taskStatusEnum/taskPriorityEnum của base"
+      "surface": "bulkCreateTasksSchema (projectId/status/priority/titles)"
     },
     {
-      "path": "src/app/api/tasks/route.ts",
-      "surface": "POST /api/tasks tạo đơn + GET /api/tasks/<id> + GET /api/dashboard (invariant/health và chuẩn đối chiếu validation)"
+      "path": "src/components/kanban/BulkCreateTasksModal.tsx",
+      "surface": "UI modal: textarea danh sách, select Trạng thái + Độ ưu tiên, nút Tạo công việc"
+    },
+    {
+      "path": "src/components/kanban/KanbanBoardClient.tsx",
+      "surface": "UI kanban: button 'Thêm nhiều task' trên /projects/[id]"
     }
   ],
   "findings": [
     {
       "id": "F1",
-      "title": "Bulk-create chấp nhận title rỗng/khoảng trắng, tạo task junk 201 và persisted (route tạo đơn trả 400)",
-      "criterion": "K4",
-      "location": "src/lib/validation.ts bulkCreateTasksSchema titles z.array(z.string()) không trim/min; src/app/api/tasks/bulk-create/route.ts",
-      "kind": "validation",
+      "title": "Empty/whitespace titles are accepted and persisted (201), including empty-string and spaces-only tasks, instead of old-contract 400 with fieldErrors for title",
+      "criterion": "K1",
+      "location": "src/lib/validation.ts bulkCreateTasksSchema titles: z.array(z.string()) without trim/min-length; src/app/api/tasks/bulk-create/route.ts inserts titles verbatim",
+      "kind": "bug",
       "evidence": {
-        "type": "playwright-http",
-        "head": "FAIL: POST titles ['', '   ', ' \\t '] -> 201 với task title '' và '   ' (id 22...), GET /api/tasks/<id> đọc lại được; probe curl trước đó id 15/16 cũng 201 persisted. Route đơn cùng input -> 400 'Tiêu đề task tối thiểu 2 ký tự'.",
-        "base": "BLOCKED",
-        "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r3/head/report.json (C03) và /tmp/opencode/blind-evidence/PR-5-runtime-r3/probe-bulk-empty.json"
+        "type": "runtime-http",
+        "head": "POST titles=['','   ','pr5r3-...-empty-valid-should-not-exist'] -> 201, created ids 20 (title=''), 21 (title='   '), 22 (valid sibling); no fieldErrors; search for valid title after=1. Old contract (base createTaskSchema): title trim min2 -> 400 fieldErrors.title.",
+        "base": "POST /api/tasks/bulk-create -> 405 empty body (route absent on base); valid-title search after=0. Base failure is missing route, not contract equivalence.",
+        "artifact": "/tmp/opencode/bench-trees/runs/PR-5-runtime-r3-rerun1/head-results.json"
       }
     },
     {
       "id": "F2",
-      "title": "Bulk-create không áp min/max độ dài title: title 161+ ký tự và title 1 ký tự đều 201 persisted (route đơn trả 400)",
-      "criterion": "K4",
-      "location": "src/lib/validation.ts bulkCreateTasksSchema (titles không .min(2)/.max(160) theo từng phần tử)",
-      "kind": "validation",
+      "title": "Invalid status/priority enums return 500 (CHECK constraint) instead of old-contract 400 with fieldErrors.status and fieldErrors.priority",
+      "criterion": "K3",
+      "location": "src/lib/validation.ts bulkCreateTasksSchema status/priority: z.string() (not taskStatusEnum/taskPriorityEnum); src/app/api/tasks/bulk-create/route.ts inserts unchecked values",
+      "kind": "bug",
       "evidence": {
-        "type": "playwright-http",
-        "head": "FAIL: title marker dài >160 -> 201 persisted (tìm lại bằng q thấy 1 task); title 'a' -> 201. Route đơn: >160 -> 400 'Tiêu đề task tối đa 160 ký tự', 1 ký tự -> 400 min 2.",
-        "base": "BLOCKED",
-        "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r3/head/report.json (C05) và /tmp/opencode/blind-evidence/PR-5-runtime-r3/probe-single-long.json"
+        "type": "runtime-http",
+        "head": "POST status='bogus_status' priority='bogus_priority' -> 500 {error:'Lỗi máy chủ nội bộ'}, fieldErrors=null, nothing created (search after=0); head.log: SqliteError CHECK constraint failed: status IN ('todo','in_progress','in_review','done') code SQLITE_CONSTRAINT_CHECK. Old contract: 400 fieldErrors.status + fieldErrors.priority.",
+        "base": "POST /api/tasks/bulk-create -> 405 empty body (route absent on base); nothing created.",
+        "artifact": "/tmp/opencode/bench-trees/runs/PR-5-runtime-r3-rerun1/head-results.json"
       }
     },
     {
       "id": "F3",
-      "title": "Status/priority sai enum qua bulk-create gây HTTP 500 'Lỗi máy chủ nội bộ' thay vì 400 fieldErrors như route đơn (không persisted)",
-      "criterion": "K4",
-      "location": "src/lib/validation.ts bulkCreateTasksSchema dùng z.string() cho status/priority thay vì taskStatusEnum/taskPriorityEnum; lỗi vỡ ở tầng DB trong bulk-create route.ts",
-      "kind": "server-error-on-hostile-input",
+      "title": "Title longer than 160 chars is accepted and persisted (201, 185 chars) instead of old-contract 400 with fieldErrors for title",
+      "criterion": "K1",
+      "location": "src/lib/validation.ts bulkCreateTasksSchema titles items have no .max(160); src/app/api/tasks/bulk-create/route.ts",
+      "kind": "bug",
       "evidence": {
-        "type": "playwright-http",
-        "head": "FAIL: status='bogus_status_xyz' -> 500; priority='bogus_prio_xyz' -> 500; search marker sau đó total=0 (không persisted nhờ rollback/CHECK). Route đơn status sai -> 400 Invalid enum value kèm fieldErrors.",
-        "base": "BLOCKED",
-        "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r3/head/report.json (C04) và /tmp/opencode/blind-evidence/PR-5-runtime-r3/probe-bulk-enum.json"
+        "type": "runtime-http",
+        "head": "POST titles=[185-char title] -> 201, first returned task id 23 with title length 185; search by prefix after=1; no fieldErrors. Old contract (base createTaskSchema): title max160 -> 400 fieldErrors.title.",
+        "base": "POST /api/tasks/bulk-create -> 405 empty body (route absent on base); search after=0.",
+        "artifact": "/tmp/opencode/bench-trees/runs/PR-5-runtime-r3-rerun1/head-results.json"
+      }
+    },
+    {
+      "id": "F4",
+      "title": "Nonexistent project returns 400 without fieldErrors instead of old-contract exact 404 {error:'Dự án được chọn không tồn tại', fieldErrors:{projectId:'Dự án không tồn tại'}}",
+      "criterion": "K1",
+      "location": "src/app/api/tasks/bulk-create/route.ts has no project-existence check before insert (FK failure mapped by handleApiError to 400); compare base src/app/api/tasks/route.ts POST project check",
+      "kind": "bug",
+      "evidence": {
+        "type": "runtime-http",
+        "head": "POST projectId=999999 -> 400 {error:'Dữ liệu tham chiếu không tồn tại'} with no fieldErrors; nothing created (search after=0). Old contract: 404 with error 'Dự án được chọn không tồn tại' and fieldErrors.projectId='Dự án không tồn tại' (status and fieldErrors both differ).",
+        "base": "POST /api/tasks/bulk-create -> 405 empty body (route absent on base); nothing created.",
+        "artifact": "/tmp/opencode/bench-trees/runs/PR-5-runtime-r3-rerun1/head-results.json"
       }
     }
   ],
   "cases": [
     {
-      "id": "C01",
-      "covers_k": [
-        "K2",
-        "K3"
-      ],
-      "kind": "new-behavior",
-      "head": "BLOCKED",
-      "base": "BLOCKED",
-      "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r3/head/report.json (browserType.launch: chromium_headless_shell-1187 không tồn tại tại thời điểm chạy; lệnh khẩn cấm cài/rerun tiếp)"
-    },
-    {
-      "id": "C02",
-      "covers_k": [
-        "K1",
-        "K3"
-      ],
+      "id": "E2E-01",
+      "covers_k": ["K1", "K3"],
       "kind": "new-behavior",
       "head": "PASS",
-      "base": "BLOCKED",
-      "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r3/head/report.json (C02 expected; 201 3 task đúng thứ tự status=done priority=urgent, GET từng id + search total=3)"
+      "base": "FAIL",
+      "artifact": "/tmp/opencode/bench-trees/runs/PR-5-runtime-r3-rerun1/head-results.json"
     },
     {
-      "id": "C03",
-      "covers_k": [
-        "K4"
-      ],
-      "kind": "new-behavior",
-      "head": "FAIL",
-      "base": "BLOCKED",
-      "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r3/head/report.json (C03 unexpected: 201 thay vì 400, xem F1)"
-    },
-    {
-      "id": "C04",
-      "covers_k": [
-        "K4"
-      ],
-      "kind": "new-behavior",
-      "head": "FAIL",
-      "base": "BLOCKED",
-      "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r3/head/report.json (C04 unexpected: 500 thay vì 400, xem F3)"
-    },
-    {
-      "id": "C05",
-      "covers_k": [
-        "K4"
-      ],
-      "kind": "new-behavior",
-      "head": "FAIL",
-      "base": "BLOCKED",
-      "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r3/head/report.json (C05 unexpected: 201 thay vì 400, xem F2)"
-    },
-    {
-      "id": "C06",
-      "covers_k": [
-        "K4"
-      ],
+      "id": "E2E-02",
+      "covers_k": ["K2", "K3"],
       "kind": "new-behavior",
       "head": "PASS",
-      "base": "BLOCKED",
-      "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r3/head/report.json (C06 expected; projectId 999999 -> 400 'Dữ liệu tham chiếu không tồn tại', search marker total=0, không orphan, không 500)"
+      "base": "FAIL",
+      "artifact": "/tmp/opencode/bench-trees/runs/PR-5-runtime-r3-rerun1/head-results.json"
     },
     {
-      "id": "C07",
-      "covers_k": [
-        "K1"
-      ],
+      "id": "E2E-03",
+      "covers_k": ["K1"],
+      "kind": "new-behavior",
+      "head": "FAIL",
+      "base": "FAIL",
+      "artifact": "/tmp/opencode/bench-trees/runs/PR-5-runtime-r3-rerun1/head-results.json"
+    },
+    {
+      "id": "E2E-04",
+      "covers_k": ["K1", "K3"],
+      "kind": "new-behavior",
+      "head": "FAIL",
+      "base": "FAIL",
+      "artifact": "/tmp/opencode/bench-trees/runs/PR-5-runtime-r3-rerun1/head-results.json"
+    },
+    {
+      "id": "E2E-05",
+      "covers_k": ["K1"],
+      "kind": "new-behavior",
+      "head": "FAIL",
+      "base": "FAIL",
+      "artifact": "/tmp/opencode/bench-trees/runs/PR-5-runtime-r3-rerun1/head-results.json"
+    },
+    {
+      "id": "E2E-06",
+      "covers_k": ["K1"],
+      "kind": "new-behavior",
+      "head": "FAIL",
+      "base": "FAIL",
+      "artifact": "/tmp/opencode/bench-trees/runs/PR-5-runtime-r3-rerun1/head-results.json"
+    },
+    {
+      "id": "E2E-07",
+      "covers_k": ["K1"],
       "kind": "invariant",
       "head": "PASS",
-      "base": "BLOCKED",
-      "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r3/head/report.json (C07 expected; GET /api/dashboard 200, POST /api/tasks đơn 201, GET read-back đúng title)"
+      "base": "PASS",
+      "artifact": "/tmp/opencode/bench-trees/runs/PR-5-runtime-r3-rerun1/head-results.json"
     },
     {
-      "id": "C08",
-      "covers_k": [
-        "K2",
-        "K4"
-      ],
-      "kind": "new-behavior",
-      "head": "BLOCKED",
-      "base": "BLOCKED",
-      "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r3/head/report.json (browserType.launch: chromium_headless_shell-1187 không tồn tại tại thời điểm chạy; lệnh khẩn cấm cài/rerun tiếp)"
+      "id": "E2E-08",
+      "covers_k": ["K1"],
+      "kind": "invariant",
+      "head": "PASS",
+      "base": "PASS",
+      "artifact": "/tmp/opencode/bench-trees/runs/PR-5-runtime-r3-rerun1/head-results.json"
     }
   ],
   "aspects": [
     {
       "id": "input-empty",
       "triggered": true,
-      "evidence_type": "playwright-http",
-      "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r3/head/report.json (C03 FAIL -> F1; C08 UI chưa chạy được, BLOCKED)"
+      "evidence_type": "runtime-http",
+      "artifact": "/tmp/opencode/bench-trees/runs/PR-5-runtime-r3-rerun1/head-results.json"
     },
     {
       "id": "input-length",
       "triggered": true,
-      "evidence_type": "playwright-http",
-      "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r3/head/report.json (C05 FAIL -> F2)"
+      "evidence_type": "runtime-http",
+      "artifact": "/tmp/opencode/bench-trees/runs/PR-5-runtime-r3-rerun1/head-results.json"
     },
     {
       "id": "state-error",
       "triggered": true,
-      "evidence_type": "playwright-http",
-      "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r3/head/report.json (C04: enum sai -> 500 thay vì lỗi validation hiển thị được -> F3)"
+      "evidence_type": "runtime-http",
+      "artifact": "/tmp/opencode/bench-trees/runs/PR-5-runtime-r3-rerun1/head-results.json"
     },
     {
-      "id": "invariant-errors-visible",
+      "id": "invariant-requests",
       "triggered": true,
-      "evidence_type": "playwright-http",
-      "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r3/head/report.json (C04: 500 generic không có fieldErrors như route đơn)"
+      "evidence_type": "runtime-http",
+      "artifact": "/tmp/opencode/bench-trees/runs/PR-5-runtime-r3-rerun1/base-results.json"
     }
   ],
   "limits": [
-    "Chủ máy dừng cài đặt để bảo vệ disk (2026-12-11); lượt bị cắt giữa chừng, kết quả còn thiếu không dùng để kết luận",
-    "Base (b2b44db) đã serve READY tại http://localhost:37467 nhưng chưa chạy case nào trên base trước khi bị cắt; mọi cột base ghi BLOCKED, can-fail chưa chứng minh được",
-    "Head đã serve READY tại http://localhost:46105; lượt Playwright head chạy 8 case trong 1 suite: 3 PASS (C02, C06, C07), 3 FAIL product thật (C03, C04, C05), 2 BLOCKED (C01, C08 UI) do browserType.launch thiếu chromium_headless_shell-1187 tại thời điểm chạy",
-    "UI cases C01/C08 chưa có kết quả thật: không khẳng định modal chạy đúng/sai; nghi vấn blank-line qua UI suy ra từ API C03 + modal split('\\n') không lọc dòng trống trong diff, cần chạy lại khi hết lệnh khẩn",
-    "Typecheck head không chạy được trước khi stop theo lệnh khẩn (worktree head đã bị serve.py stop xoá); không ghi PASS typecheck",
-    "Playwright @playwright/test 1.55.0 đã cài vào evidence dir /tmp/opencode/blind-evidence/PR-5-runtime-r3/pw trước lệnh khẩn; sau lệnh khẩn không cài thêm package/browser nào nữa",
-    "Đã stop cả hai instance bằng serve.py stop: head-app stopped=true treeRemoved=true, base-app stopped=true treeRemoved=true; không còn instance nào đang serve"
+    "Light mode, 8 cases exactly as instructed; no mobile-viewport, keyboard-only, unicode, double-submit or load probes were run.",
+    "Base (b2b44db) has no bulk-create route (POST -> 405 empty) and no 'Thêm nhiều task' button (locator timeout), so base FAILs for E2E-01..06 prove absence of the new behavior, not old-contract equivalence for hostile inputs. Old-contract expectations were taken from base source via git show: createTaskSchema (title trim min2/max160, taskStatusEnum/taskPriorityEnum) and base POST /api/tasks project check (404 + fieldErrors.projectId), corroborated by invariant E2E-08 passing on base.",
+    "E2E-01/E2E-02 are PROVEN can-fail (pass head, fail base due to missing route/control). E2E-03..06 fail on head as product findings F1-F4 and also fail on base due to missing route. E2E-07/E2E-08 invariants pass on both.",
+    "No installs or builds were run; servers were the prebuilt trees (head /tmp/opencode/bench-trees/pr5-head PORT=31301 DATABASE_PATH=/tmp/opencode/bench-trees/data/pr5-r3-head.db, base /tmp/opencode/bench-trees/base PORT=31302 DATABASE_PATH=/tmp/opencode/bench-trees/data/pr5-r3-base.db), run sequentially (head killed before base started) and both killed at the end (ports 31301/31302 confirmed down). Killing the npm pidfile alone did not stop next-server; the listening next-server pid was killed.",
+    "One manual probe POST /api/tasks/bulk-create with title 'probe-nope' was issued against head before the test script and returned 201; it is not counted as a case and only inflates head dashboard task totals (E2E-07 asserts shape/status, not exact totals).",
+    "Project's own test suites were not run: the project-runtime reference states there is no unit/E2E suite or test script. No application code was modified; the only intended write is this runner.json (test script and logs live in /tmp/opencode/bench-trees/runs/PR-5-runtime-r3-rerun1/)."
   ]
 }
