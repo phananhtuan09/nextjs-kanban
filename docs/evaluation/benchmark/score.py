@@ -6,9 +6,17 @@ Usage:
   python3 score.py --benchmark-dir . --freeze   # (re)freeze gold+expectations hashes
 
 Gold membership is read from gold/*.md (see cases.yaml tiers), never copied
-from verdict.json: a verdict whose gold_total/gold_caught disagrees with gold
+from verdict.json: a verdict whose gold_total/gold_detected disagrees with gold
 is a hard error, not a number to aggregate. Malformed verdicts are hard
 errors too (the old version warned, skipped, and exited 0).
+
+Per bug the verdict records two levels (schema v2, see VERDICT.template.json):
+gold_detected[] (runner reasoning named it) and gold_tested[] (runner also
+produced verifying evidence; subset of detected). Spec extraction (K ids
+from expectations, scope files from cases.yaml) and per-case aspects
+(cases.yaml, evidence standards in ASPECTS.md) are validated the same way
+when extraction_recorded is true; blind verdicts must record extraction.
+Legacy gold_caught[] is read as detected (and tested for runtime modes).
 
 A runs dir must be purely pilot or purely blind (official):
 - pilot: true  -> operator-authored, knows gold; dashboard is labelled
@@ -65,7 +73,35 @@ def parse_cases(benchmark: Path):
         m = re.match(r"^(tier|gold_file|expectations_file):\s*(\S+)", line)
         if m and cur is not None:
             cur[m.group(1)] = m.group(2)
+            continue
+        m = re.match(r"^(aspects|scope_files):\s*\[(.*)\]\s*$", line)
+        if m and cur is not None:
+            cur[m.group(1)] = [x.strip() for x in m.group(2).split(",") if x.strip()]
     return cases
+
+
+def parse_k_ids(path: Path):
+    """K ids (K1, K2, ...) frozen in an expectations file, in file order."""
+    seen = []
+    for m in re.finditer(r"\bK\d+\b", path.read_text(encoding="utf-8")):
+        if m.group(0) not in seen:
+            seen.append(m.group(0))
+    return seen
+
+
+def bug_fields(d, mode):
+    """Return (detected, tested) bug-id lists for one criterion block.
+
+    Schema v2: gold_detected[] / gold_tested[] (tested is a subset of
+    detected). Legacy schema: gold_caught[] meant detected, and tested only
+    for runtime-bearing modes — kept so pilot verdicts stay scorable.
+    """
+    if "gold_detected" in d or "gold_tested" in d:
+        return d.get("gold_detected"), d.get("gold_tested")
+    caught = d.get("gold_caught")
+    if caught is None:
+        return None, None
+    return caught, caught if mode in ("runtime", "validate") else []
 
 
 def parse_gold(path: Path):
@@ -122,7 +158,7 @@ def load_verdicts(runs: Path, errors):
     return out
 
 
-def validate(verdicts, runs: Path, benchmark: Path, cases, gold_by_case):
+def validate(verdicts, runs: Path, benchmark: Path, cases, gold_by_case, k_by_case):
     errors = []
     seen = set()
     skill_shas = set()
@@ -160,20 +196,23 @@ def validate(verdicts, runs: Path, benchmark: Path, cases, gold_by_case):
             if not isinstance(d, dict):
                 errors.append(f"{p}: missing criterion block {crit}")
                 continue
-            caught = d.get("gold_caught")
+            detected, tested = bug_fields(d, mode)
             if d.get("gold_total") != len(gold[crit]):
                 errors.append(
                     f"{p}: {crit}.gold_total={d.get('gold_total')} but gold/{case}.md "
                     f"has {len(gold[crit])} bug(s) for this criterion")
-            if not isinstance(caught, list) or not all(isinstance(x, str) for x in caught or []):
-                errors.append(f"{p}: {crit}.gold_caught must be a list of bug ids")
-                continue
-            if len(caught) != len(set(caught)):
-                errors.append(f"{p}: {crit}.gold_caught has duplicates: {caught}")
-            unknown = set(caught) - gold[crit]
-            if unknown:
-                errors.append(
-                    f"{p}: {crit}.gold_caught not in gold/{case}.md for {crit}: {sorted(unknown)}")
+            for label, ids in (("gold_detected", detected), ("gold_tested", tested)):
+                if not isinstance(ids, list) or not all(isinstance(x, str) for x in ids or []):
+                    errors.append(f"{p}: {crit}.{label} must be a list of bug ids")
+                    continue
+                if len(ids) != len(set(ids)):
+                    errors.append(f"{p}: {crit}.{label} has duplicates: {ids}")
+                unknown = set(ids) - gold[crit]
+                if unknown:
+                    errors.append(
+                        f"{p}: {crit}.{label} not in gold/{case}.md for {crit}: {sorted(unknown)}")
+            if isinstance(detected, list) and isinstance(tested, list) and not set(tested) <= set(detected):
+                errors.append(f"{p}: {crit}.gold_tested must be a subset of gold_detected")
         # Numeric sanity on the secondary counters.
         pairs = [("spec", "claims_checked", "claims_total"), ("spec", "k_proven", "k_total"),
                  ("regression_scope", "impact_dispositioned", "impact_total"),
@@ -189,6 +228,50 @@ def validate(verdicts, runs: Path, benchmark: Path, cases, gold_by_case):
         reg_caught = v.get("regression_scope", {}).get("registration_caught", [])
         if isinstance(reg_caught, list) and len(reg_caught) != len(set(reg_caught)):
             errors.append(f"{p}: registration_caught has duplicates")
+        # Spec/scope extraction + aspect coverage (schema v2). Pilot verdicts
+        # predate extraction recording: extraction_recorded=false opts out,
+        # but a blind verdict must record it.
+        recorded = v.get("extraction_recorded")
+        if v.get("pilot") is False and recorded is not True:
+            errors.append(f"{p}: official verdict needs extraction_recorded=true (K/scope/aspect lists)")
+        if recorded is True:
+            k_ids = set(k_by_case.get(case, []))
+            spec_d = v.get("spec", {})
+            for label, ids in (("k_detected", spec_d.get("k_detected")),
+                               ("k_tested", spec_d.get("k_tested"))):
+                if not isinstance(ids, list) or not all(isinstance(x, str) for x in ids or []):
+                    errors.append(f"{p}: spec.{label} must be a list of K ids")
+                    continue
+                unknown = set(ids) - k_ids
+                if unknown:
+                    errors.append(f"{p}: spec.{label} not in expectations/{case}.md K ids: {sorted(unknown)}")
+            kd, kt = spec_d.get("k_detected"), spec_d.get("k_tested")
+            if isinstance(kd, list) and isinstance(kt, list) and not set(kt) <= set(kd):
+                errors.append(f"{p}: spec.k_tested must be a subset of spec.k_detected")
+            scope_ids = set(cases[case].get("scope_files", []))
+            sd = spec_d.get("scope_detected")
+            if not isinstance(sd, list) or not all(isinstance(x, str) for x in sd or []):
+                errors.append(f"{p}: spec.scope_detected must be a list of file paths")
+            else:
+                unknown = set(sd) - scope_ids
+                if unknown:
+                    errors.append(f"{p}: spec.scope_detected not in cases.yaml scope_files for {case}: {sorted(unknown)}")
+            for label in ("extra_k", "extra_scope"):
+                if not is_int(spec_d.get(label, 0)) or spec_d.get(label, 0) < 0:
+                    errors.append(f"{p}: spec.{label} must be a non-negative int")
+            req_aspects = set(cases[case].get("aspects", []))
+            edge_d = v.get("edge_perf_sec", {})
+            for label, ids in (("aspects_detected", edge_d.get("aspects_detected")),
+                               ("aspects_tested", edge_d.get("aspects_tested"))):
+                if not isinstance(ids, list) or not all(isinstance(x, str) for x in ids or []):
+                    errors.append(f"{p}: edge_perf_sec.{label} must be a list of aspect ids")
+                    continue
+                unknown = set(ids) - req_aspects
+                if unknown:
+                    errors.append(f"{p}: edge_perf_sec.{label} not required for {case} in cases.yaml aspects: {sorted(unknown)}")
+            ad, at = edge_d.get("aspects_detected"), edge_d.get("aspects_tested")
+            if isinstance(ad, list) and isinstance(at, list) and not set(at) <= set(ad):
+                errors.append(f"{p}: edge_perf_sec.aspects_tested must be a subset of aspects_detected")
         # Blind provenance for official (non-pilot) verdicts.
         if v.get("pilot") is False:
             if not (Path(p).parent / "runner.json").exists():
@@ -256,11 +339,13 @@ def main():
 
     errors = []
     gold_by_case = {}
+    k_by_case = {}
     for cid, c in cases.items():
         if c.get("tier") == "2":
             continue
         try:
             gold_by_case[cid] = parse_gold(benchmark / c["gold_file"])
+            k_by_case[cid] = parse_k_ids(benchmark / c["expectations_file"])
         except (OSError, ValueError) as e:
             errors.append(str(e))
     verdicts = load_verdicts(runs, errors)
@@ -269,7 +354,7 @@ def main():
     pilots = {bool(v.get("pilot")) for v in verdicts}
     if pilots == {True, False}:
         errors.append("runs dir mixes pilot and blind verdicts; score them in separate dirs")
-    errors += validate(verdicts, runs, benchmark, cases, gold_by_case)
+    errors += validate(verdicts, runs, benchmark, cases, gold_by_case, k_by_case)
     if errors:
         for e in errors:
             print(f"ERROR {e}", file=sys.stderr)
@@ -284,11 +369,12 @@ def main():
     lines.append(f"- Runs scored: **{len(verdicts)}**")
     lines.append(f"- Skill SHA: `{verdicts[0].get('skill_sha', '?')}`\n")
 
-    # Recall per mode over unique gold bugs (a bug counts once per mode, and
-    # once in the any-mode union). The old pooled table counted one bug up to
-    # 3x (once per mode) and presented that as a single recall.
-    lines.append("## Recall theo (mode, tiêu chí) — bug duy nhất, không đếm trùng mode\n")
-    lines.append("| Mode | Tiêu chí | Bug bắt được | Tổng gold | % |")
+    # Recall per mode over unique gold bugs, split into detect (reasoning
+    # found it) and test (evidence verified it). The old pooled table counted
+    # one bug up to 3x (once per mode) and presented that as a single recall.
+    lines.append("## Recall theo (mode, tiêu chí) — Detect vs Test, bug duy nhất\n")
+    lines.append("Detect = runner nêu đúng bug (finding/suy luận). Test = kèm bằng chứng tự kiểm chứng (runtime FAIL head hoặc lệnh tĩnh tái lập được, adjudicator xác nhận).")
+    lines.append("| Mode | Tiêu chí | Detect | Test | T/D |")
     lines.append("|---|---|---|---|---|")
     modes_present = sorted({v["mode"] for v in verdicts})
     for mode in modes_present + ["__any__"]:
@@ -300,32 +386,57 @@ def main():
                 gold_ids |= gold_by_case[case][crit]
             if not gold_ids:
                 continue
-            caught = set()
+            det, tst = set(), set()
             for v in m_verdicts:
-                caught |= set(v.get(crit, {}).get("gold_caught", []))
-            lines.append(f"| {label} | {crit} | {len(caught)} | {len(gold_ids)} | {pct(len(caught), len(gold_ids))} |")
+                d_ids, t_ids = bug_fields(v.get(crit, {}), v["mode"])
+                det |= set(d_ids or [])
+                tst |= set(t_ids or [])
+            conv = pct(len(tst), len(det)) if det else "—"
+            lines.append(f"| {label} | {crit} | {pct(len(det), len(gold_ids))} | {pct(len(tst), len(gold_ids))} | {conv} |")
 
-    # pass@k / pass^k: a row exists whenever the criterion has gold, even if
-    # every run caught nothing (the old `if not any(sets): continue` dropped
-    # exactly the misses), and both numbers carry their denominator.
-    groups = defaultdict(list)  # (case, mode, crit) -> [set per run]
+    # pass@k / pass^k for both levels: a row exists whenever the criterion
+    # has gold, even if every run caught nothing, denominators included.
+    groups = defaultdict(list)  # (case, mode, crit) -> [(detected set, tested set) per run]
     for v in verdicts:
         for crit in CRITERIA:
-            groups[(v["case"], v["mode"], crit)].append(set(v.get(crit, {}).get("gold_caught", [])))
-    lines.append("\n## pass@k / pass^k theo (case, mode, tiêu chí)\n")
-    lines.append("| Case | Mode | Tiêu chí | pass@k | pass^k | k | Missed ở pass@k |")
-    lines.append("|---|---|---|---|---|---|---|")
+            d_ids, t_ids = bug_fields(v.get(crit, {}), v["mode"])
+            groups[(v["case"], v["mode"], crit)].append((set(d_ids or []), set(t_ids or [])))
+    lines.append("\n## pass@k / pass^k theo (case, mode, tiêu chí) — Detect và Test\n")
+    lines.append("| Case | Mode | Tiêu chí | Detect@k | Detect^k | Test@k | Test^k | k | Missed ở Test@k |")
+    lines.append("|---|---|---|---|---|---|---|---|---|")
     for (case, mode, crit) in sorted(groups):
         gold_ids = gold_by_case[case][crit]
         if not gold_ids:
             continue
-        sets = groups[(case, mode, crit)]
-        union = set().union(*sets)
-        inter = set.intersection(*sets) if sets else set()
-        missed = ", ".join(sorted(gold_ids - union)) or "—"
+        pairs = groups[(case, mode, crit)]
+        d_union = set().union(*[p[0] for p in pairs])
+        d_inter = set.intersection(*[p[0] for p in pairs]) if pairs else set()
+        t_union = set().union(*[p[1] for p in pairs])
+        t_inter = set.intersection(*[p[1] for p in pairs]) if pairs else set()
+        missed = ", ".join(sorted(gold_ids - t_union)) or "—"
+        total = len(gold_ids)
         lines.append(
-            f"| {case} | {mode} | {crit} | {len(union)}/{len(gold_ids)} | "
-            f"{len(inter)}/{len(gold_ids)} | {len(sets)} | {missed} |")
+            f"| {case} | {mode} | {crit} | {len(d_union)}/{total} | {len(d_inter)}/{total} | "
+            f"{len(t_union)}/{total} | {len(t_inter)}/{total} | {len(pairs)} | {missed} |")
+
+    # Câu hỏi 1 (trích xuất spec/scope) và khía cạnh theo case: chỉ lượt đã
+    # ghi extraction mới có số; pilot cũ không có nên hiện "không đo được".
+    lines.append("\n## Trích xuất spec & scope + phủ aspect theo case\n")
+    recorded = [v for v in verdicts if v.get("extraction_recorded") is True]
+    if not recorded:
+        lines.append("Không lượt nào ghi `extraction_recorded=true` (pilot cũ không giữ artifact expectations/scope) — mục này không đo được hồi tố, chỉ áp dụng cho lượt blind từ nay.")
+    else:
+        lines.append("| Case | Mode | K detect | K test | Scope detect | Aspect detect | Aspect test |")
+        lines.append("|---|---|---|---|---|---|---|")
+        for v in sorted(recorded, key=lambda x: (x["case"], x["mode"], x["run"])):
+            spec_d = v.get("spec", {})
+            edge_d = v.get("edge_perf_sec", {})
+            lines.append(
+                f"| {v['case']} | {v['mode']} | {len(set(spec_d.get('k_detected', [])))}/{len(k_by_case[v['case']])} | "
+                f"{len(set(spec_d.get('k_tested', [])))}/{len(k_by_case[v['case']])} | "
+                f"{len(set(spec_d.get('scope_detected', [])))}/{len(cases[v['case']].get('scope_files', []))} | "
+                f"{len(set(edge_d.get('aspects_detected', [])))}/{len(cases[v['case']].get('aspects', []))} | "
+                f"{len(set(edge_d.get('aspects_tested', [])))}/{len(cases[v['case']].get('aspects', []))} |")
 
     spec = [v.get("spec", {}) for v in verdicts]
     reg = [v.get("regression_scope", {}) for v in verdicts]
@@ -355,13 +466,14 @@ def main():
     lines.append(f"- Thời gian/lượt: median {statistics.median(mins):.1f} phút" if mins else "- Thời gian/lượt: —")
     lines.append(f"- Chạy lại full suite: {sum(v.get('reruns_full', 0) for v in verdicts)}; can thiệp: {sum(v.get('interventions', 0) for v in verdicts)}")
 
-    lines.append("\n## Từng lượt\n")
-    lines.append("| Case | Mode | Run | Spec | Reg/Scope | Edge/Perf/Sec | Findings đúng/tổng |")
+    lines.append("\n## Từng lượt (mỗi ô: Detect/Test)\n")
+    lines.append("| Case | Mode | Run | Spec D/T | Reg/Scope D/T | Edge D/T | Findings đúng/tổng |")
     lines.append("|---|---|---|---|---|---|---|")
     for v in sorted(verdicts, key=lambda x: (x["case"], x["mode"], x["run"])):
         def cell(c):
             d = v.get(c, {})
-            return f"{len(set(d.get('gold_caught', [])))}/{d.get('gold_total', 0)}"
+            d_ids, t_ids = bug_fields(d, v["mode"])
+            return f"{len(set(d_ids or []))}/{len(set(t_ids or []))} of {d.get('gold_total', 0)}"
         lines.append(f"| {v['case']} | {v['mode']} | {v['run']} | {cell('spec')} | {cell('regression_scope')} | {cell('edge_perf_sec')} | {v.get('findings_true', 0)}/{v.get('findings_total', 0)} |")
 
     text = "\n".join(lines) + "\n"

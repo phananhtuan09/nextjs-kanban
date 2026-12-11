@@ -1,0 +1,37 @@
+{
+  "case": "PR-8",
+  "mode": "validate",
+  "run": "r1",
+  "skill_sha": "0000000000000000000000000000000000000000",
+  "session": "runner-session-id",
+  "started_at": "2026-12-11T00:00:00Z",
+  "finished_at": "2026-12-11T00:30:00Z",
+  "expectations": [
+    {"id": "K1", "statement": "observable behavior from PR description or diff", "source": "pr-description|diff|base|property|assumption"}
+  ],
+  "scope": [
+    {"path": "src/app/api/tasks/route.ts", "surface": "api|ui|lib|test|config"}
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "title": "what is wrong or suspected",
+      "criterion": "spec|regression_scope|edge_perf_sec",
+      "location": "src/path/file.ts:42",
+      "kind": "finding|suspected|impact|registration",
+      "evidence": {
+        "type": "runtime|static-command|none",
+        "head": "FAIL|PASS|n/a",
+        "base": "PASS|FAIL|n/a",
+        "artifact": ".runtime-e2e/<slug>/... (report, summary.json, trace)"
+      }
+    }
+  ],
+  "cases": [
+    {"id": "E2E-01", "covers_k": ["K1"], "kind": "new-behavior|invariant", "head": "PASS|FAIL", "base": "PASS|FAIL|n/a", "artifact": ".runtime-e2e/<slug>/..."}
+  ],
+  "aspects": [
+    {"id": "responsive-viewport", "triggered": true, "evidence_type": "runtime|static-command|declared-n/a", "artifact": ".runtime-e2e/<slug>/... or reason when n/a"}
+  ],
+  "limits": ["what could not be exercised and why"]
+}

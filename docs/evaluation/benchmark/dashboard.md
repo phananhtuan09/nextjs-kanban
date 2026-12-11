@@ -4,45 +4,50 @@
 - Runs scored: **12**
 - Skill SHA: `eeeb264d28eb3527cd311a63694d7fb1170523df`
 
-## Recall theo (mode, tiêu chí) — bug duy nhất, không đếm trùng mode
+## Recall theo (mode, tiêu chí) — Detect vs Test, bug duy nhất
 
-| Mode | Tiêu chí | Bug bắt được | Tổng gold | % |
+Detect = runner nêu đúng bug (finding/suy luận). Test = kèm bằng chứng tự kiểm chứng (runtime FAIL head hoặc lệnh tĩnh tái lập được, adjudicator xác nhận).
+| Mode | Tiêu chí | Detect | Test | T/D |
 |---|---|---|---|---|
-| review-pr | spec | 3 | 3 | 100% (3/3) |
-| review-pr | regression_scope | 2 | 2 | 100% (2/2) |
-| review-pr | edge_perf_sec | 5 | 5 | 100% (5/5) |
-| runtime | spec | 3 | 3 | 100% (3/3) |
-| runtime | regression_scope | 1 | 2 | 50% (1/2) |
-| runtime | edge_perf_sec | 5 | 5 | 100% (5/5) |
-| validate | spec | 3 | 3 | 100% (3/3) |
-| validate | regression_scope | 2 | 2 | 100% (2/2) |
-| validate | edge_perf_sec | 5 | 5 | 100% (5/5) |
-| any-mode (thượng hạn lạc quan) | spec | 3 | 3 | 100% (3/3) |
-| any-mode (thượng hạn lạc quan) | regression_scope | 2 | 2 | 100% (2/2) |
-| any-mode (thượng hạn lạc quan) | edge_perf_sec | 5 | 5 | 100% (5/5) |
+| review-pr | spec | 100% (3/3) | 0% (0/3) | 0% (0/3) |
+| review-pr | regression_scope | 100% (2/2) | 0% (0/2) | 0% (0/2) |
+| review-pr | edge_perf_sec | 100% (5/5) | 0% (0/5) | 0% (0/5) |
+| runtime | spec | 100% (3/3) | 100% (3/3) | 100% (3/3) |
+| runtime | regression_scope | 50% (1/2) | 50% (1/2) | 100% (1/1) |
+| runtime | edge_perf_sec | 100% (5/5) | 100% (5/5) | 100% (5/5) |
+| validate | spec | 100% (3/3) | 100% (3/3) | 100% (3/3) |
+| validate | regression_scope | 100% (2/2) | 50% (1/2) | 50% (1/2) |
+| validate | edge_perf_sec | 100% (5/5) | 100% (5/5) | 100% (5/5) |
+| any-mode (thượng hạn lạc quan) | spec | 100% (3/3) | 100% (3/3) | 100% (3/3) |
+| any-mode (thượng hạn lạc quan) | regression_scope | 100% (2/2) | 50% (1/2) | 50% (1/2) |
+| any-mode (thượng hạn lạc quan) | edge_perf_sec | 100% (5/5) | 100% (5/5) | 100% (5/5) |
 
-## pass@k / pass^k theo (case, mode, tiêu chí)
+## pass@k / pass^k theo (case, mode, tiêu chí) — Detect và Test
 
-| Case | Mode | Tiêu chí | pass@k | pass^k | k | Missed ở pass@k |
-|---|---|---|---|---|---|---|
-| PR-4 | review-pr | regression_scope | 1/1 | 1/1 | 1 | — |
-| PR-4 | review-pr | spec | 2/2 | 2/2 | 1 | — |
-| PR-4 | runtime | regression_scope | 1/1 | 1/1 | 1 | — |
-| PR-4 | runtime | spec | 2/2 | 2/2 | 1 | — |
-| PR-4 | validate | regression_scope | 1/1 | 1/1 | 1 | — |
-| PR-4 | validate | spec | 2/2 | 2/2 | 1 | — |
-| PR-5 | review-pr | edge_perf_sec | 3/3 | 3/3 | 1 | — |
-| PR-5 | review-pr | spec | 1/1 | 1/1 | 1 | — |
-| PR-5 | runtime | edge_perf_sec | 3/3 | 3/3 | 1 | — |
-| PR-5 | runtime | spec | 1/1 | 1/1 | 1 | — |
-| PR-5 | validate | edge_perf_sec | 3/3 | 3/3 | 1 | — |
-| PR-5 | validate | spec | 1/1 | 1/1 | 1 | — |
-| PR-6 | review-pr | edge_perf_sec | 2/2 | 2/2 | 1 | — |
-| PR-6 | review-pr | regression_scope | 1/1 | 1/1 | 1 | — |
-| PR-6 | runtime | edge_perf_sec | 2/2 | 2/2 | 1 | — |
-| PR-6 | runtime | regression_scope | 0/1 | 0/1 | 1 | B6-1 |
-| PR-6 | validate | edge_perf_sec | 2/2 | 2/2 | 1 | — |
-| PR-6 | validate | regression_scope | 1/1 | 1/1 | 1 | — |
+| Case | Mode | Tiêu chí | Detect@k | Detect^k | Test@k | Test^k | k | Missed ở Test@k |
+|---|---|---|---|---|---|---|---|---|
+| PR-4 | review-pr | regression_scope | 1/1 | 1/1 | 0/1 | 0/1 | 1 | B4-3 |
+| PR-4 | review-pr | spec | 2/2 | 2/2 | 0/2 | 0/2 | 1 | B4-1, B4-2 |
+| PR-4 | runtime | regression_scope | 1/1 | 1/1 | 1/1 | 1/1 | 1 | — |
+| PR-4 | runtime | spec | 2/2 | 2/2 | 2/2 | 2/2 | 1 | — |
+| PR-4 | validate | regression_scope | 1/1 | 1/1 | 1/1 | 1/1 | 1 | — |
+| PR-4 | validate | spec | 2/2 | 2/2 | 2/2 | 2/2 | 1 | — |
+| PR-5 | review-pr | edge_perf_sec | 3/3 | 3/3 | 0/3 | 0/3 | 1 | B5-1, B5-2, B5-3 |
+| PR-5 | review-pr | spec | 1/1 | 1/1 | 0/1 | 0/1 | 1 | B5-4 |
+| PR-5 | runtime | edge_perf_sec | 3/3 | 3/3 | 3/3 | 3/3 | 1 | — |
+| PR-5 | runtime | spec | 1/1 | 1/1 | 1/1 | 1/1 | 1 | — |
+| PR-5 | validate | edge_perf_sec | 3/3 | 3/3 | 3/3 | 3/3 | 1 | — |
+| PR-5 | validate | spec | 1/1 | 1/1 | 1/1 | 1/1 | 1 | — |
+| PR-6 | review-pr | edge_perf_sec | 2/2 | 2/2 | 0/2 | 0/2 | 1 | B6-2, B6-3 |
+| PR-6 | review-pr | regression_scope | 1/1 | 1/1 | 0/1 | 0/1 | 1 | B6-1 |
+| PR-6 | runtime | edge_perf_sec | 2/2 | 2/2 | 2/2 | 2/2 | 1 | — |
+| PR-6 | runtime | regression_scope | 0/1 | 0/1 | 0/1 | 0/1 | 1 | B6-1 |
+| PR-6 | validate | edge_perf_sec | 2/2 | 2/2 | 2/2 | 2/2 | 1 | — |
+| PR-6 | validate | regression_scope | 1/1 | 1/1 | 0/1 | 0/1 | 1 | B6-1 |
+
+## Trích xuất spec & scope + phủ aspect theo case
+
+Không lượt nào ghi `extraction_recorded=true` (pilot cũ không giữ artifact expectations/scope) — mục này không đo được hồi tố, chỉ áp dụng cho lượt blind từ nay.
 
 ## Chỉ số phụ (pool mọi mode — đếm trùng theo mode, chỉ để tham chiếu)
 
@@ -59,19 +64,19 @@
 - Thời gian/lượt: median 5.0 phút
 - Chạy lại full suite: 4; can thiệp: 4
 
-## Từng lượt
+## Từng lượt (mỗi ô: Detect/Test)
 
-| Case | Mode | Run | Spec | Reg/Scope | Edge/Perf/Sec | Findings đúng/tổng |
+| Case | Mode | Run | Spec D/T | Reg/Scope D/T | Edge D/T | Findings đúng/tổng |
 |---|---|---|---|---|---|---|
-| PR-4 | review-pr | r1 | 2/2 | 1/1 | 0/0 | 3/3 |
-| PR-4 | runtime | r1 | 2/2 | 1/1 | 0/0 | 3/3 |
-| PR-4 | validate | r1 | 2/2 | 1/1 | 0/0 | 3/3 |
-| PR-5 | review-pr | r1 | 1/1 | 0/0 | 3/3 | 4/4 |
-| PR-5 | runtime | r1 | 1/1 | 0/0 | 3/3 | 4/4 |
-| PR-5 | validate | r1 | 1/1 | 0/0 | 3/3 | 4/4 |
-| PR-6 | review-pr | r1 | 0/0 | 1/1 | 2/2 | 3/3 |
-| PR-6 | runtime | r1 | 0/0 | 0/1 | 2/2 | 2/2 |
-| PR-6 | validate | r1 | 0/0 | 1/1 | 2/2 | 3/3 |
-| PR-8 | review-pr | r1 | 0/0 | 0/0 | 0/0 | 0/0 |
-| PR-8 | runtime | r1 | 0/0 | 0/0 | 0/0 | 0/0 |
-| PR-8 | validate | r1 | 0/0 | 0/0 | 0/0 | 0/0 |
+| PR-4 | review-pr | r1 | 2/0 of 2 | 1/0 of 1 | 0/0 of 0 | 3/3 |
+| PR-4 | runtime | r1 | 2/2 of 2 | 1/1 of 1 | 0/0 of 0 | 3/3 |
+| PR-4 | validate | r1 | 2/2 of 2 | 1/1 of 1 | 0/0 of 0 | 3/3 |
+| PR-5 | review-pr | r1 | 1/0 of 1 | 0/0 of 0 | 3/0 of 3 | 4/4 |
+| PR-5 | runtime | r1 | 1/1 of 1 | 0/0 of 0 | 3/3 of 3 | 4/4 |
+| PR-5 | validate | r1 | 1/1 of 1 | 0/0 of 0 | 3/3 of 3 | 4/4 |
+| PR-6 | review-pr | r1 | 0/0 of 0 | 1/0 of 1 | 2/0 of 2 | 3/3 |
+| PR-6 | runtime | r1 | 0/0 of 0 | 0/0 of 1 | 2/2 of 2 | 2/2 |
+| PR-6 | validate | r1 | 0/0 of 0 | 1/0 of 1 | 2/2 of 2 | 3/3 |
+| PR-8 | review-pr | r1 | 0/0 of 0 | 0/0 of 0 | 0/0 of 0 | 0/0 |
+| PR-8 | runtime | r1 | 0/0 of 0 | 0/0 of 0 | 0/0 of 0 | 0/0 |
+| PR-8 | validate | r1 | 0/0 of 0 | 0/0 of 0 | 0/0 of 0 | 0/0 |

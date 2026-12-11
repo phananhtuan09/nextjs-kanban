@@ -20,12 +20,16 @@ cases:
     tier: 1
     gold_file: gold/PR-9.md
     expectations_file: expectations/PR-9.md
+    aspects: [hostile-input-api, responsive-viewport]
+    scope_files: [src/a.ts, src/b.ts]
   - id: PR-10
     pr: 10
     head_sha: 2222222222222222222222222222222222222222
     tier: 2
     gold_file: gold/PR-10.md
     expectations_file: expectations/PR-10.md
+    aspects: [hostile-input-api]
+    scope_files: [src/a.ts]
 """
 
 GOLD_9 = """\
@@ -37,16 +41,27 @@ GOLD_9 = """\
 """
 
 
-def verdict(mode="runtime", run="r1", pilot=True, caught=None, provenance=None):
-    caught = caught or {}
+def verdict(mode="runtime", run="r1", pilot=True, detected=None, tested=None, provenance=None):
+    detected = detected or {}
+    tested = tested or {}
     v = {
         "case": "PR-9", "mode": mode, "run": run, "pilot": pilot, "skill_sha": SKILL,
-        "spec": {"gold_total": 1, "gold_caught": caught.get("spec", []),
+        "extraction_recorded": not pilot,
+        "spec": {"gold_total": 1,
+                 "gold_detected": detected.get("spec", []),
+                 "gold_tested": tested.get("spec", []),
+                 "k_detected": ["K1"], "k_tested": [],
+                 "scope_detected": ["src/a.ts"], "extra_k": 0, "extra_scope": 0,
                  "claims_checked": 0, "claims_total": 0, "k_total": 0, "k_proven": 0},
-        "regression_scope": {"gold_total": 1, "gold_caught": caught.get("regression_scope", []),
+        "regression_scope": {"gold_total": 1,
+                             "gold_detected": detected.get("regression_scope", []),
+                             "gold_tested": tested.get("regression_scope", []),
                              "registration_total": 0, "registration_caught": [],
                              "impact_total": 0, "impact_dispositioned": 0, "misattributed": 0},
-        "edge_perf_sec": {"gold_total": 1, "gold_caught": caught.get("edge_perf_sec", []),
+        "edge_perf_sec": {"gold_total": 1,
+                          "gold_detected": detected.get("edge_perf_sec", []),
+                          "gold_tested": tested.get("edge_perf_sec", []),
+                          "aspects_detected": ["hostile-input-api"], "aspects_tested": [],
                           "hostile_passed": 0, "hostile_total": 0,
                           "aspects_triggered": 0, "aspects_checked": 0},
         "findings_total": 0, "findings_true": 0, "minutes": 1,
@@ -74,8 +89,8 @@ class ScoreTest(unittest.TestCase):
         (self.bench / "cases.yaml").write_text(CASES_YAML, encoding="utf-8")
         (self.bench / "gold" / "PR-9.md").write_text(GOLD_9, encoding="utf-8")
         (self.bench / "gold" / "PR-10.md").write_text("| C10-1 | candidate |\n", encoding="utf-8")
-        (self.bench / "expectations" / "PR-9.md").write_text("# K1 ...\n", encoding="utf-8")
-        (self.bench / "expectations" / "PR-10.md").write_text("# K1 ...\n", encoding="utf-8")
+        (self.bench / "expectations" / "PR-9.md").write_text("- K1 first\n- K2 second\n", encoding="utf-8")
+        (self.bench / "expectations" / "PR-10.md").write_text("- K1 ...\n", encoding="utf-8")
         self.runs = self.bench / "runs" / "abc1234"
         self.dashboard = self.bench / "dashboard.md"
         r = self.run_score("--freeze")
@@ -100,21 +115,64 @@ class ScoreTest(unittest.TestCase):
 
     def test_missed_bug_row_shown_with_denominator(self):
         # Regression: the old scorer dropped rows catching 0 bugs and showed
-        # bare counts with no denominator.
-        self.write(verdict(caught={"spec": ["B9-1"]}))
+        # bare counts with no denominator. Detect and Test both carry /total.
+        self.write(verdict(detected={"spec": ["B9-1"]}, tested={"spec": ["B9-1"]}))
         r = self.run_score()
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertIn("| PR-9 | runtime | regression_scope | 0/1 | 0/1 | 1 | B9-2 |", r.stdout)
+        self.assertIn("| PR-9 | runtime | regression_scope | 0/1 | 0/1 | 0/1 | 0/1 | 1 | B9-2 |", r.stdout)
         self.assertTrue(self.dashboard.read_text(encoding="utf-8").endswith("|\n"))
         self.assertFalse(self.dashboard.read_text(encoding="utf-8").endswith("\n\n"))
 
-    def test_per_mode_recall_does_not_double_count(self):
-        self.write(verdict(mode="review-pr", caught={"spec": ["B9-1"]}))
-        self.write(verdict(mode="runtime", caught={"spec": ["B9-1"]}))
+    def test_detect_without_test_shows_conversion_gap(self):
+        # Static review detects but does not test: T/D must show 0%.
+        self.write(verdict(mode="review-pr", detected={"spec": ["B9-1"]}))
         r = self.run_score()
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertIn("| runtime | spec | 1 | 1 | 100% (1/1) |", r.stdout)
-        self.assertIn("| any-mode (thượng hạn lạc quan) | spec | 1 | 1 | 100% (1/1) |", r.stdout)
+        self.assertIn("| review-pr | spec | 100% (1/1) | 0% (0/1) | 0% (0/1) |", r.stdout)
+        self.assertIn("| any-mode (thượng hạn lạc quan) | spec | 100% (1/1) | 0% (0/1) | 0% (0/1) |", r.stdout)
+
+    def test_tested_must_be_subset_of_detected(self):
+        self.write(verdict(detected={"spec": ["B9-1"]}, tested={"spec": ["B9-1"], "edge_perf_sec": ["B9-3"]}))
+        r = self.run_score()
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("subset of gold_detected", r.stderr)
+
+    def test_extraction_ids_validated_against_frozen_authority(self):
+        cases = [
+            ({"k_detected": ["K9"]}, "k_detected not in expectations"),
+            ({"k_tested": ["K2"]}, "k_tested must be a subset"),
+            ({"scope_detected": ["src/zzz.ts"]}, "not in cases.yaml scope_files"),
+        ]
+        for patch, why in cases:
+            with self.subTest(why=why):
+                for f in self.runs.rglob("verdict.json"):
+                    f.unlink()
+                v = verdict(pilot=False, provenance=official_provenance())
+                v["spec"].update(patch)
+                self.write(v)
+                r = self.run_score()
+                self.assertEqual(r.returncode, 2, r.stdout)
+                self.assertIn(why, r.stderr)
+
+    def test_aspect_must_be_required_for_case(self):
+        v = verdict(pilot=False, provenance=official_provenance())
+        v["edge_perf_sec"]["aspects_detected"] = ["performance-load"]  # not required for PR-9 here
+        self.write(v)
+        r = self.run_score()
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("not required for PR-9", r.stderr)
+
+    def test_legacy_gold_caught_read_as_detected_and_runtime_tested(self):
+        v = verdict(detected={"spec": ["B9-1"]})
+        for crit in ("spec", "regression_scope", "edge_perf_sec"):
+            d = v[crit]
+            d["gold_caught"] = d.pop("gold_detected")
+            d.pop("gold_tested")
+        v.pop("extraction_recorded")
+        self.write(v)
+        r = self.run_score()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("| runtime | spec | 100% (1/1) | 100% (1/1) | 100% (1/1) |", r.stdout)
 
     def test_gold_total_mismatch_is_error_and_writes_nothing(self):
         v = verdict()
@@ -126,13 +184,13 @@ class ScoreTest(unittest.TestCase):
         self.assertFalse(self.dashboard.exists())
 
     def test_unknown_or_wrong_criterion_bug_is_error(self):
-        self.write(verdict(caught={"spec": ["B9-9"]}))
+        self.write(verdict(detected={"spec": ["B9-9"]}))
         r = self.run_score()
         self.assertEqual(r.returncode, 2)
         self.assertIn("B9-9", r.stderr)
         self.dashboard.unlink(missing_ok=True)
         self.runs.joinpath("PR-9/runtime/r1/verdict.json").write_text(
-            json.dumps(verdict(caught={"spec": ["B9-2"]})), encoding="utf-8")
+            json.dumps(verdict(detected={"spec": ["B9-2"]})), encoding="utf-8")
         r = self.run_score()
         self.assertEqual(r.returncode, 2)
         self.assertIn("B9-2", r.stderr)
@@ -168,6 +226,14 @@ class ScoreTest(unittest.TestCase):
                 self.assertEqual(r.returncode, 2, r.stdout)
                 self.assertIn(why, r.stderr)
 
+    def test_blind_verdict_must_record_extraction(self):
+        v = verdict(pilot=False, provenance=official_provenance())
+        v["extraction_recorded"] = False
+        self.write(v)
+        r = self.run_score()
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("extraction_recorded=true", r.stderr)
+
     def test_official_verdict_without_runner_output_is_error(self):
         p = self.write(verdict(pilot=False, provenance=official_provenance()))
         (p.parent / "runner.json").unlink()
@@ -177,10 +243,11 @@ class ScoreTest(unittest.TestCase):
 
     def test_official_valid_provenance_scores_as_blind(self):
         self.write(verdict(pilot=False, provenance=official_provenance(),
-                           caught={"spec": ["B9-1"]}))
+                           detected={"spec": ["B9-1"]}, tested={"spec": ["B9-1"]}))
         r = self.run_score()
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("BLIND", r.stdout)
+        self.assertIn("| PR-9 | runtime | 1/2 | 0/2 | 1/2 | 1/2 | 0/2 |", r.stdout)
 
     def test_tampered_gold_fails_freeze(self):
         self.write(verdict())

@@ -4,17 +4,25 @@
   "run": "r1",
   "pilot": true,
   "skill_sha": "eeeb264d28eb3527cd311a63694d7fb1170523df",
+  "extraction_recorded": false,
   "spec": {
     "gold_total": 0,
-    "gold_caught": [],
+    "gold_detected": [],
+    "gold_tested": [],
     "claims_checked": 9,
     "claims_total": 11,
     "k_total": 7,
-    "k_proven": 5
+    "k_proven": 5,
+    "k_detected": [],
+    "k_tested": [],
+    "scope_detected": [],
+    "extra_k": 0,
+    "extra_scope": 0
   },
   "regression_scope": {
     "gold_total": 0,
-    "gold_caught": [],
+    "gold_detected": [],
+    "gold_tested": [],
     "registration_total": 2,
     "registration_caught": [
       "R1",
@@ -26,11 +34,14 @@
   },
   "edge_perf_sec": {
     "gold_total": 0,
-    "gold_caught": [],
+    "gold_detected": [],
+    "gold_tested": [],
     "hostile_passed": 3,
     "hostile_total": 3,
     "aspects_triggered": 1,
-    "aspects_checked": 1
+    "aspects_checked": 1,
+    "aspects_detected": [],
+    "aspects_tested": []
   },
   "findings_total": 0,
   "findings_true": 0,

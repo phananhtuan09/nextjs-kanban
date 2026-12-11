@@ -112,3 +112,12 @@ Ba lỗi trên đã sửa: dòng 0 bug xuất hiện kèm mẫu số và danh s�
 `dashboard.md` đã sinh lại bằng scorer mới, lần chạy lại khớp từng dòng và hết lệch dòng trống cuối file.
 Cả 12 verdict pilot khớp `gold/*.md` khi đối chiếu tự động, nên số liệu pilot ở trên không đổi — chỉ cách đọc thay đổi: đây vẫn là lượt không mù, không phải điểm chất lượng skill.
 Điểm chính thức vẫn là việc còn lại số 1 ở trên, chưa có số liệu nào thay thế được.
+
+## Đọc lại pilot theo Detect vs Test (thiết kế lại 2026-12-11)
+
+Benchmark được thiết kế lại để tách tầng suy luận (detect) khỏi tầng tự kiểm chứng bằng bằng chứng (test), đúng ba câu hỏi trong `README.md`: trích xuất spec/scope, hồi quy ngoài diff, và khía cạnh khác theo dự án (`ASPECTS.md`).
+12 verdict pilot đã migrate sang schema mới bằng quy tắc công khai: mode tĩnh `review-pr` chỉ tính detect, mode `runtime` tính cả test cho bug bắt được (pilot có FAIL trên head ghi trong báo cáo này), mode `validate` tính test cho bug mà nhánh runtime cùng case cũng bắt được.
+Kết quả đọc lại nằm trong `dashboard.md`: `review-pr` detect 10/10 nhưng test 0/10, `runtime` detect 9/10 và test 9/10 (sót `B6-1` vì probe sai phần tử), `validate` detect 10/10 nhưng test 9/10 — riêng `B6-1` ở mode hợp nhất chỉ là detect nhờ nhánh tĩnh, chưa có bằng chứng runtime trong chính lượt đó.
+Đây chính là chênh lệch detect→test mà thiết kế cũ (một cột recall duy nhất) che mất: review tĩnh của skill mạnh ở suy luận, còn khả năng tự kiểm chứng chỉ đến từ nhánh runtime.
+Trích xuất K/scope và phủ aspect **không đo được hồi tố** cho pilot: artifact expectations/scope của runner nằm ở `.runtime-e2e/` (không commit) nên không đối chiếu lại được; 12 verdict mang cờ `extraction_recorded=false` và scorer bỏ qua mục này thay vì suy diễn số.
+Từ lượt blind chính thức trở đi, runner ghi `runner.json` theo `runs/RUNNER.template.json` (expectations tự rút không nhận file đóng băng, scope tự nhận diện, aspect theo `ASPECTS.md`) và verdict bắt buộc `extraction_recorded=true`.
