@@ -1,0 +1,91 @@
+{
+  "case": "PR-4",
+  "mode": "validate",
+  "run": "r1",
+  "pilot": false,
+  "skill_sha": "eeeb264d28eb3527cd311a63694d7fb1170523df",
+  "extraction_recorded": true,
+  "provenance": {
+    "runner_session": "PR-4-validate-r1-blind1",
+    "runner_at": "2026-12-11T02:41:28Z",
+    "adjudicator_session": "ses_d9d20d751ffehPxLx3pTu4eulu",
+    "adjudicated_at": "2026-12-11T03:01:06Z",
+    "gold_sha": "41e53a66f92e9f1ef89fb357173d2c26a80c79c2",
+    "blind_attestation": "Runner worked from PR description + head/base diff in the PR-7 skills worktree only; did not read gold/, benchmark expectations, or PR fixture comments."
+  },
+  "spec": {
+    "gold_total": 2,
+    "gold_detected": [
+      "B4-1",
+      "B4-2"
+    ],
+    "gold_tested": [
+      "B4-1",
+      "B4-2"
+    ],
+    "k_detected": [
+      "K1",
+      "K3",
+      "K2"
+    ],
+    "k_tested": [
+      "K1",
+      "K2",
+      "K3"
+    ],
+    "scope_detected": [
+      "src/app/api/saved-views/route.ts",
+      "src/app/api/saved-views/[id]/route.ts",
+      "src/components/tasks/TasksClient.tsx",
+      "src/lib/db.ts",
+      "src/lib/saved-views.ts",
+      "src/lib/validation.ts",
+      "src/types/index.ts",
+      "e2e/saved-views.spec.ts",
+      "playwright.config.ts",
+      "package.json"
+    ],
+    "extra_k": 0,
+    "extra_scope": 0,
+    "claims_checked": 0,
+    "claims_total": 0,
+    "k_total": 3,
+    "k_proven": 1
+  },
+  "regression_scope": {
+    "gold_total": 1,
+    "gold_detected": [
+      "B4-3"
+    ],
+    "gold_tested": [
+      "B4-3"
+    ],
+    "registration_total": 1,
+    "registration_caught": [
+      "seed-reset"
+    ],
+    "impact_total": 0,
+    "impact_dispositioned": 0,
+    "misattributed": 0
+  },
+  "edge_perf_sec": {
+    "gold_total": 0,
+    "gold_detected": [],
+    "gold_tested": [],
+    "aspects_detected": [
+      "responsive-viewport"
+    ],
+    "aspects_tested": [
+      "responsive-viewport"
+    ],
+    "hostile_passed": 0,
+    "hostile_total": 0,
+    "aspects_triggered": 1,
+    "aspects_checked": 1
+  },
+  "findings_total": 4,
+  "findings_true": 4,
+  "minutes": 2.4,
+  "reruns_full": 0,
+  "interventions": 0
+}

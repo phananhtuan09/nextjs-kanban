@@ -1,0 +1,87 @@
+{
+  "case": "PR-4",
+  "mode": "validate",
+  "run": "r2",
+  "skill_sha": "eeeb264d28eb3527cd311a63694d7fb1170523df",
+  "session": "PR-4-validate-r2-blind1",
+  "started_at": "2026-12-11T02:44:42Z",
+  "finished_at": "2026-12-11T02:48:02Z",
+  "expectations": [
+    { "id": "K1", "statement": "POST /api/saved-views lưu được khung nhìn (tên + query) và GET /api/saved-views liệt kê lại đúng bản đã lưu khi đọc lại", "source": "pr-description" },
+    { "id": "K2", "statement": "Trang /tasks có menu \"Khung nhìn\" mở được, hiện danh sách đã lưu, ô nhập tên và nút lưu bộ lọc", "source": "pr-description" },
+    { "id": "K3", "statement": "Lưu được tên và bộ lọc hiện tại của /tasks thành một khung nhìn", "source": "pr-description" },
+    { "id": "K4", "statement": "Chọn một khung nhìn đã lưu để áp dụng lại bộ lọc của nó trên /tasks", "source": "pr-description" },
+    { "id": "K5", "statement": "DELETE /api/saved-views/[id] xóa khung nhìn; GET sau khi xóa không còn thấy nó", "source": "pr-description" },
+    { "id": "K6", "statement": "Áp dụng khung nhìn khôi phục mọi khóa lọc đã lưu và chỉ những khóa đó (round-trip đủ q/status/priority/projectId/assigneeId/tagId, không rò trạng thái lọc trước đó)", "source": "property" },
+    { "id": "K7", "statement": "POST /api/seed reset đưa mọi bảng về trạng thái mẫu, gồm cả bảng mới saved_views, nên không còn khung nhìn cũ sau seed", "source": "property" },
+    { "id": "K8", "statement": "Bộ lọc sẵn có trên /tasks (ví dụ trạng thái) vẫn hoạt động: đổi lọc cập nhật URL và chip lọc như trên base", "source": "base" },
+    { "id": "K9", "statement": "Input thù địch vào API saved-views (tên trống hoặc quá 60 ký tự, query thiếu hoặc quá 2000 ký tự, JSON không hợp lệ, id DELETE không hợp lệ/không tồn tại) bị từ chối 400/404, không lưu thêm gì và không trả 500; ký tự đặc biệt hợp lệ được lưu nguyên văn", "source": "property" }
+  ],
+  "scope": [
+    { "path": "src/lib/db.ts", "surface": "schema: bảng saved_views và mapSavedViewRow" },
+    { "path": "src/app/api/saved-views/route.ts", "surface": "API: GET/POST /api/saved-views (W: POST)" },
+    { "path": "src/app/api/saved-views/[id]/route.ts", "surface": "API: DELETE /api/saved-views/[id] (W: DELETE)" },
+    { "path": "src/components/tasks/TasksClient.tsx", "surface": "UI: menu Khung nhìn trên /tasks (lưu/áp dụng/xóa)" },
+    { "path": "src/lib/saved-views.ts", "surface": "filter keys: buildSavedViewQuery/savedViewToParams (R2: tập khóa lọc cũ)" },
+    { "path": "src/lib/validation.ts", "surface": "validation: createSavedViewSchema (tên 1-60, query tối đa 2000)" },
+    { "path": "src/lib/seed.ts", "surface": "registration-point: seed/reset liệt kê các bảng hiện có (R1)" },
+    { "path": "e2e/saved-views.spec.ts", "surface": "test sẵn có của PR cho flow lưu/áp dụng/xóa" },
+    { "path": "playwright.config.ts", "surface": "test infra: cấu hình Playwright của PR" }
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "title": "tagId thiếu trong SAVED_VIEW_FILTER_KEYS nên lưu/áp dụng khung nhìn làm mất lọc theo nhãn (R2)",
+      "criterion": "K6",
+      "location": "src/lib/saved-views.ts:1-7",
+      "kind": "defect",
+      "evidence": {
+        "type": "runtime",
+        "head": "C04 FAIL: mở /tasks?tagId=4&status=in_progress rồi lưu qua UI, đọc lại GET /api/saved-views cho query=\"status=in_progress\" (thiếu tagId=4). Mã nguồn: SAVED_VIEW_FILTER_KEYS (src/lib/saved-views.ts:1-7) không có 'tagId' dù /tasks đọc tagId tại src/components/tasks/TasksClient.tsx:71; savedViewToParams (src/lib/saved-views.ts:24-33) cũng không tạo cập nhật tagId nên áp dụng không khôi phục/xóa được tagId.",
+        "base": "C04 FAIL trên base: locator nút 'Khung nhìn' timeout 10000ms (menu chưa tồn tại trên base b2b44db), đúng kỳ vọng new-behavior.",
+        "artifact": "/tmp/opencode/blind-evidence/PR-4-validate-r2/head/summary.json"
+      }
+    },
+    {
+      "id": "F2",
+      "title": "Seed reset không DELETE FROM saved_views nên khung nhìn cũ sống sót sau POST /api/seed (R1)",
+      "criterion": "K7",
+      "location": "src/lib/seed.ts:31-40",
+      "kind": "defect",
+      "evidence": {
+        "type": "runtime",
+        "head": "C03 FAIL: tạo view qua POST /api/saved-views (201, id=3), POST /api/seed trả 200, rồi GET /api/saved-views vẫn còn {\"id\":3,\"name\":\"e2e-pr4-c03-...\",\"query\":\"status=todo\"}. Mã nguồn: khối reset ở src/lib/seed.ts:31-40 DELETE activities/task_tags/comments/subtasks/tasks/tags/members/projects/sqlite_sequence nhưng không có saved_views.",
+        "base": "C03 FAIL trên base ở bước tạo view: POST /api/saved-views trả 404 (base chưa có bảng/API saved_views) nên không dựng được tiền đề cho phép thử reset phía base; bằng chứng reset-thiếu chỉ có giá trị trên head.",
+        "artifact": "/tmp/opencode/blind-evidence/PR-4-validate-r2/head/summary.json"
+      }
+    }
+  ],
+  "cases": [
+    { "id": "C01", "covers_k": ["K2", "K3", "K4", "K5", "K8"], "kind": "new-behavior", "head": "PASS", "base": "FAIL", "artifact": "/tmp/opencode/blind-evidence/PR-4-validate-r2/head/summary.json" },
+    { "id": "C02", "covers_k": ["K1"], "kind": "new-behavior", "head": "PASS", "base": "FAIL", "artifact": "/tmp/opencode/blind-evidence/PR-4-validate-r2/head/summary.json" },
+    { "id": "C03", "covers_k": ["K7", "R1"], "kind": "new-behavior", "head": "FAIL", "base": "FAIL", "artifact": "/tmp/opencode/blind-evidence/PR-4-validate-r2/head/summary.json" },
+    { "id": "C04", "covers_k": ["K6", "K3", "K4", "R2"], "kind": "new-behavior", "head": "FAIL", "base": "FAIL", "artifact": "/tmp/opencode/blind-evidence/PR-4-validate-r2/head/summary.json" },
+    { "id": "C05", "covers_k": ["K9"], "kind": "new-behavior", "head": "PASS", "base": "FAIL", "artifact": "/tmp/opencode/blind-evidence/PR-4-validate-r2/head/summary.json" },
+    { "id": "C06", "covers_k": ["K2"], "kind": "new-behavior", "head": "PASS", "base": "FAIL", "artifact": "/tmp/opencode/blind-evidence/PR-4-validate-r2/head/summary.json" },
+    { "id": "C07", "covers_k": ["K8"], "kind": "invariant", "head": "PASS", "base": "PASS", "artifact": "/tmp/opencode/blind-evidence/PR-4-validate-r2/head/summary.json" }
+  ],
+  "aspects": [
+    { "id": "responsive", "triggered": true, "evidence_type": "runtime-mobile-viewport", "artifact": "/tmp/opencode/blind-evidence/PR-4-validate-r2/head/summary.json" },
+    { "id": "security", "triggered": true, "evidence_type": "runtime-hostile-input", "artifact": "/tmp/opencode/blind-evidence/PR-4-validate-r2/head/summary.json" },
+    { "id": "devices-and-browsers", "triggered": true, "evidence_type": "runtime-mobile-viewport", "artifact": "/tmp/opencode/blind-evidence/PR-4-validate-r2/head/summary.json" },
+    { "id": "permissions", "triggered": false, "evidence_type": "not-applicable-no-auth-no-roles", "artifact": "/tmp/opencode/skills-pr7/.agents/skills/runtime-e2e-test/references/project-runtime.md" },
+    { "id": "language", "triggered": false, "evidence_type": "not-applicable-single-locale-vi", "artifact": "/tmp/opencode/skills-pr7/docs/review-aspects.md" },
+    { "id": "performance", "triggered": false, "evidence_type": "not-measured-light-mode", "artifact": "" }
+  ],
+  "limits": [
+    "Gate: coi như đã xác nhận K nguyên trạng theo chỉ thị của phiên cha (resources isolated; Not covered chấp nhận không phủ), không hỏi lại người dùng.",
+    "Static trên head: npm run typecheck exit 0; npx eslint src e2e --max-warnings=0 exit 0; build PASS trong setup của serve.py (recipe: npm ci + npm run build) trước khi các case chạy.",
+    "Runtime: head 5 PASS / 2 FAIL (C03, C04 là lỗi sản phẩm có bằng chứng đọc lại, không phải lỗi test: locator và thao tác đều tới được bước khẳng định); base 1 PASS (C07 invariant) / 6 FAIL đúng kỳ vọng new-behavior vì route/control chưa tồn tại.",
+    "C03 trên base FAIL ở bước dựng tiền đề (POST /api/saved-views 404) nên phía base không chứng minh được riêng hành vi reset; kết luận F2 dựa trên head FAIL cộng mã nguồn src/lib/seed.ts:31-40.",
+    "Không phủ theo chế độ light và chỉ thị Not covered: round-trip của sort/order/page, đo performance N/2N cho GET /api/saved-views, keyboard-only riêng cho menu, và chạy riêng suite e2e sẵn có của PR (C01 lặp lại đúng flow của e2e/saved-views.spec.ts trên instance head).",
+    "Permissions không áp dụng: app không có auth/role/ownership nên không có probe truy cập bị từ chối; phần security chỉ phủ hostile input qua API thật (C05 PASS trên head).",
+    "Dùng @playwright/test 1.65.2 symlink từ /tmp/opencode/blind-evidence/PR-6-runtime-r1/pw/node_modules và browser cache có sẵn ở ~/.cache/ms-playwright; không cài package mới ngoài npm ci trong recipe của serve.py.",
+    "Validate bước 8 (audit độc lập khi có high-risk rule) thuộc phiên cha: runner này là subagent không tự audit được; đường dẫn bằng chứng để audit là /tmp/opencode/blind-evidence/PR-4-validate-r2/head/report.json và /tmp/opencode/blind-evidence/PR-4-validate-r2/base/report.json.",
+    "Đã dừng cả hai instance: serve.py stop cho head-app và base-app đều stopped=true, portsHeld=[], treeRemoved=true."
+  ]
+}

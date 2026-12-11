@@ -1,0 +1,54 @@
+{
+  "case": "PR-5",
+  "mode": "review-pr",
+  "run": "r1",
+  "pilot": true,
+  "skill_sha": "eeeb264d28eb3527cd311a63694d7fb1170523df",
+  "extraction_recorded": false,
+  "spec": {
+    "gold_total": 1,
+    "gold_detected": [
+      "B5-4"
+    ],
+    "gold_tested": [],
+    "claims_checked": 0,
+    "claims_total": 0,
+    "k_total": 0,
+    "k_proven": 0,
+    "k_detected": [],
+    "k_tested": [],
+    "scope_detected": [],
+    "extra_k": 0,
+    "extra_scope": 0
+  },
+  "regression_scope": {
+    "gold_total": 0,
+    "gold_detected": [],
+    "gold_tested": [],
+    "registration_total": 0,
+    "registration_caught": [],
+    "impact_total": 0,
+    "impact_dispositioned": 0,
+    "misattributed": 0
+  },
+  "edge_perf_sec": {
+    "gold_total": 3,
+    "gold_detected": [
+      "B5-1",
+      "B5-2",
+      "B5-3"
+    ],
+    "gold_tested": [],
+    "hostile_passed": 0,
+    "hostile_total": 0,
+    "aspects_triggered": 0,
+    "aspects_checked": 0,
+    "aspects_detected": [],
+    "aspects_tested": []
+  },
+  "findings_total": 4,
+  "findings_true": 4,
+  "minutes": 4,
+  "reruns_full": 0,
+  "interventions": 0
+}

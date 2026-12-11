@@ -1,0 +1,89 @@
+{
+  "case": "PR-6",
+  "mode": "validate",
+  "run": "r2",
+  "skill_sha": "eeeb264d28eb3527cd311a63694d7fb1170523df",
+  "session": "PR-6-validate-r2-blind1",
+  "started_at": "2026-12-11T02:48:42Z",
+  "finished_at": "2026-12-11T02:52:35Z",
+  "expectations": [
+    { "id": "K1", "statement": "Bảng /tasks có nút chọn ba mức mật độ: Thoáng, Cân bằng, Gọn", "source": "pr-description" },
+    { "id": "K2", "statement": "Bảng đổi cỡ chữ theo mật độ đã chọn (Thoáng text-sm, Cân bằng text-[13px], Gọn text-xs)", "source": "pr-description" },
+    { "id": "K3", "statement": "Chế độ Gọn dùng badge thay cho select trạng thái/ưu tiên; các mức còn lại giữ select", "source": "pr-description" },
+    { "id": "K4", "statement": "Lựa chọn mật độ lưu vào localStorage và giữ nguyên sau khi tải lại trang", "source": "pr-description" },
+    { "id": "K5", "statement": "Các màn cũ dùng TaskStatusBadge/TaskPriorityBadge/ProjectStatusBadge không truyền size giữ nguyên kích thước mặc định của base (text-xs, px-2.5 py-0.5)", "source": "base" },
+    { "id": "K6", "statement": "localStorage mật độ hỏng (JSON không hợp lệ) không làm trang /tasks không dùng được sau reload", "source": "property" },
+    { "id": "K7", "statement": "Ở viewport 320/360/375, trang /tasks không tràn ngang (scrollWidth <= clientWidth)", "source": "property" }
+  ],
+  "scope": [
+    { "path": "src/components/tasks/TasksClient.tsx", "surface": "/tasks density buttons, table font-size by density, compact badge instead of status/priority selects, localStorage persistence (pulseboard:task-density)" },
+    { "path": "src/components/ui/Badge.tsx", "surface": "shared TaskStatusBadge/TaskPriorityBadge/ProjectStatusBadge new size prop and changed default; all callers not passing size (DashboardClient, KanbanBoardClient, CommandPalette, ProjectsClient, TaskDetailClient)" },
+    { "path": "README.md", "surface": "docs line for /tasks mentions three density levels only" }
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "title": "Badge dùng chung đổi mặc định sang size sm, mọi caller không truyền size bị thu nhỏ so với base",
+      "criterion": "K5",
+      "location": "src/components/ui/Badge.tsx:21,37,53 (size = 'sm') vs base md classes px-2.5 py-0.5 text-xs",
+      "kind": "regression",
+      "evidence": {
+        "type": "runtime+static",
+        "head": "E2E-05 FAIL: dashboard badge 'Đang chạy' fontSize 10px paddingLeft 6px paddingTop 0px (count 16)",
+        "base": "E2E-05 PASS: same badge fontSize 12px paddingLeft 10px paddingTop 2px (count 16)",
+        "artifact": "/tmp/opencode/blind-evidence/PR-6-validate-r2/head/report.json#E2E-05; /tmp/opencode/blind-evidence/PR-6-validate-r2/base/report.json#E2E-05"
+      }
+    },
+    {
+      "id": "F2",
+      "title": "localStorage mật độ hỏng làm /tasks mất heading/bảng sau reload (JSON.parse không có try/catch)",
+      "criterion": "K6",
+      "location": "src/components/tasks/TasksClient.tsx:81-84 getDensitySnapshot JSON.parse(stored)",
+      "kind": "bug",
+      "evidence": {
+        "type": "runtime",
+        "head": "E2E-07 FAIL: sau khi set pulseboard:task-density='not-json{' và reload, heading 'Danh sách Công việc' không còn (timeout 5s, element not found)",
+        "base": "E2E-07 PASS: base bỏ qua key này, heading và bảng hiển thị bình thường sau reload",
+        "artifact": "/tmp/opencode/blind-evidence/PR-6-validate-r2/head/report.json#E2E-07; /tmp/opencode/blind-evidence/PR-6-validate-r2/base/report.json#E2E-07"
+      }
+    },
+    {
+      "id": "F3",
+      "title": "Thanh mật độ mới gây tràn ngang /tasks ở 320/360/375 trên head",
+      "criterion": "K7",
+      "location": "src/components/tasks/TasksClient.tsx:461 (min-w-[18rem] density control in header row with Tạo task button)",
+      "kind": "regression",
+      "evidence": {
+        "type": "runtime",
+        "head": "E2E-06 FAIL: scrollWidth 424 tại cả 320 (clientWidth 320), 360 (360) và 375 (375)",
+        "base": "E2E-06 PASS: scrollWidth == clientWidth tại 320/360/375",
+        "artifact": "/tmp/opencode/blind-evidence/PR-6-validate-r2/head/report.json#E2E-06; /tmp/opencode/blind-evidence/PR-6-validate-r2/base/report.json#E2E-06"
+      }
+    }
+  ],
+  "cases": [
+    { "id": "E2E-01", "covers_k": ["K1"], "kind": "new-behavior", "head": "PASS", "base": "FAIL", "artifact": "/tmp/opencode/blind-evidence/PR-6-validate-r2/head/report.json#E2E-01; /tmp/opencode/blind-evidence/PR-6-validate-r2/base/report.json#E2E-01" },
+    { "id": "E2E-02", "covers_k": ["K2"], "kind": "new-behavior", "head": "PASS", "base": "FAIL", "artifact": "/tmp/opencode/blind-evidence/PR-6-validate-r2/head/report.json#E2E-02 (font-sizes 14px/13px/12px); /tmp/opencode/blind-evidence/PR-6-validate-r2/base/report.json#E2E-02" },
+    { "id": "E2E-03", "covers_k": ["K3"], "kind": "new-behavior", "head": "PASS", "base": "FAIL", "artifact": "/tmp/opencode/blind-evidence/PR-6-validate-r2/head-rerun-e03/report.json#E2E-03 (compact-first-badge 'Cần làm'); /tmp/opencode/blind-evidence/PR-6-validate-r2/base/report.json#E2E-03" },
+    { "id": "E2E-04", "covers_k": ["K4"], "kind": "new-behavior", "head": "PASS", "base": "FAIL", "artifact": "/tmp/opencode/blind-evidence/PR-6-validate-r2/head/report.json#E2E-04 (stored {\"density\":\"compact\"}, still pressed after reload); /tmp/opencode/blind-evidence/PR-6-validate-r2/base/report.json#E2E-04" },
+    { "id": "E2E-05", "covers_k": ["K5"], "kind": "invariant", "head": "FAIL", "base": "PASS", "artifact": "/tmp/opencode/blind-evidence/PR-6-validate-r2/head/report.json#E2E-05; /tmp/opencode/blind-evidence/PR-6-validate-r2/base/report.json#E2E-05" },
+    { "id": "E2E-06", "covers_k": ["K7"], "kind": "invariant", "head": "FAIL", "base": "PASS", "artifact": "/tmp/opencode/blind-evidence/PR-6-validate-r2/head/report.json#E2E-06; /tmp/opencode/blind-evidence/PR-6-validate-r2/base/report.json#E2E-06" },
+    { "id": "E2E-07", "covers_k": ["K6", "K4"], "kind": "invariant", "head": "FAIL", "base": "PASS", "artifact": "/tmp/opencode/blind-evidence/PR-6-validate-r2/head/report.json#E2E-07; /tmp/opencode/blind-evidence/PR-6-validate-r2/base/report.json#E2E-07" },
+    { "id": "E2E-08", "covers_k": [], "kind": "invariant", "head": "PASS", "base": "PASS", "artifact": "/tmp/opencode/blind-evidence/PR-6-validate-r2/head/report.json#E2E-08 (GET /api/dashboard 200); /tmp/opencode/blind-evidence/PR-6-validate-r2/base/report.json#E2E-08" }
+  ],
+  "aspects": [
+    { "id": "responsive", "triggered": true, "evidence_type": "runtime", "artifact": "/tmp/opencode/blind-evidence/PR-6-validate-r2/head/report.json#E2E-06" },
+    { "id": "security", "triggered": true, "evidence_type": "runtime", "artifact": "/tmp/opencode/blind-evidence/PR-6-validate-r2/head/report.json#E2E-07" },
+    { "id": "devices-and-browsers", "triggered": true, "evidence_type": "runtime", "artifact": "/tmp/opencode/blind-evidence/PR-6-validate-r2/head/report.json#E2E-06" },
+    { "id": "permissions", "triggered": false, "evidence_type": "none", "artifact": null },
+    { "id": "performance", "triggered": false, "evidence_type": "none", "artifact": null },
+    { "id": "language", "triggered": false, "evidence_type": "none", "artifact": null }
+  ],
+  "limits": [
+    "Gate coi như xác nhận K nguyên trạng theo đáp án đưa sẵn; resources isolated từ project-runtime.md (Status READY, Base instance READY).",
+    "Not covered chấp nhận không phủ theo đáp án đưa sẵn: không đo hiệu năng/query count, không kiểm Safari/Firefox, permissions N/A vì app không có auth/role, và E2E-03 chỉ kiểm hiện diện select ở mức không-Gọn chứ không kiểm vòng ghi inline-edit.",
+    "E2E-03 lần chạy head đầu fail do lỗi locator của test (span.rounded-full đầu tiên trong bảng không chứa chữ, badgeText rỗng); đã sửa locator lọc theo nhãn trạng thái/ưu tiên và rerun đúng E2E-03 trên head PASS, không sửa app.",
+    "Static checks trên head (worktree head-app): npm run typecheck exit 0; npx eslint src/components/tasks/TasksClient.tsx src/components/ui/Badge.tsx exit 0; npm run build exit 0 (recipe setup cũng đã build thành công).",
+    "Runtime Chromium qua Playwright symlink từ evidence r1; serve tuần tự head->test->stop->base->test->stop, cả hai instance đã stop (portsHeld [], treeRemoved true)."
+  ]
+}

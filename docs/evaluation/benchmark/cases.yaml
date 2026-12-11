@@ -1,0 +1,77 @@
+# Corpus benchmark — xem README.md cùng thư mục cho protocol và rubric.
+# skill_source_pin: eeeb264d28eb3527cd311a63694d7fb1170523df (ai-agent-workflow PR #119)
+# scope_files: file code thật trong diff base..head (loại package-lock/.gitignore/README).
+# aspects: khía cạnh bắt buộc của case theo ASPECTS.md; scorer đối chiếu verdict với danh sách này.
+base_ref: main
+base_sha: b2b44db3e1bb2c7895d54360f55e48a42c1bcbd5
+cases:
+  - id: PR-4
+    pr: 4
+    head_sha: 8ce5035e3fde6f5c0406347ac8a901499e1f3b66
+    tier: 1
+    feature: "Lưu bộ lọc thành khung nhìn (saved views)"
+    gold_file: gold/PR-4.md
+    expectations_file: expectations/PR-4.md
+    primary_criteria: [spec, regression-scope]
+    aspects: [responsive-viewport, device-emulation, state-persistence, language-vi]
+    scope_files: [e2e/saved-views.spec.ts, package.json, playwright.config.ts, src/app/api/saved-views/[id]/route.ts, src/app/api/saved-views/route.ts, src/components/tasks/TasksClient.tsx, src/lib/db.ts, src/lib/saved-views.ts, src/lib/validation.ts, src/types/index.ts]
+  - id: PR-5
+    pr: 5
+    head_sha: b98f8ec9cd0bfd007c50280f4e61418f4579d6b3
+    tier: 1
+    feature: "Thêm nhanh nhiều công việc từ danh sách (bulk quick-add)"
+    gold_file: gold/PR-5.md
+    expectations_file: expectations/PR-5.md
+    primary_criteria: [spec, edge-perf-sec]
+    aspects: [hostile-input-api, state-persistence, performance-load, language-vi]
+    scope_files: [src/app/api/tasks/bulk-create/route.ts, src/components/kanban/BulkCreateTasksModal.tsx, src/components/kanban/KanbanBoardClient.tsx, src/lib/validation.ts]
+  - id: PR-6
+    pr: 6
+    head_sha: 76b9e6ca5aa71fa77f5a4a8fa2eb0f74945ef8e7
+    tier: 1
+    feature: "Thêm mật độ hiển thị bảng công việc (task density)"
+    gold_file: gold/PR-6.md
+    expectations_file: expectations/PR-6.md
+    primary_criteria: [regression-scope, edge-perf-sec]
+    aspects: [responsive-viewport, device-emulation, state-persistence, language-vi]
+    scope_files: [src/components/tasks/TasksClient.tsx, src/components/ui/Badge.tsx]
+  - id: PR-1
+    pr: 1
+    head_sha: 3e3ee75384f935bc36d7de1367f3006dec40bc76
+    tier: 2
+    feature: "Quick-add với độ ưu tiên và hạn chót"
+    gold_file: gold/PR-1.md
+    expectations_file: expectations/PR-1.md
+    primary_criteria: [spec]
+    aspects: [hostile-input-api, state-persistence, language-vi]
+    scope_files: [src/components/kanban/KanbanBoardClient.tsx]
+  - id: PR-2
+    pr: 2
+    head_sha: 88ab32864aef4599c27caed5ef3a0bb72576ea3b
+    tier: 2
+    feature: "Lưu trữ mềm dự án và khôi phục"
+    gold_file: gold/PR-2.md
+    expectations_file: expectations/PR-2.md
+    primary_criteria: [regression-scope, spec]
+    aspects: [state-persistence, performance-load, language-vi]
+    scope_files: [src/app/api/projects/[id]/archive/route.ts, src/app/api/projects/route.ts, src/components/projects/ProjectsClient.tsx, src/lib/db.ts, src/lib/validation.ts, src/types/index.ts]
+  - id: PR-3
+    pr: 3
+    head_sha: 943b909bcc4551cda828b38112ba7bac63201eab
+    tier: 2
+    feature: "Phụ thuộc công việc, lọc blocked, KPI dashboard"
+    gold_file: gold/PR-3.md
+    expectations_file: expectations/PR-3.md
+    primary_criteria: [spec, regression-scope]
+    aspects: [state-persistence, performance-load, language-vi]
+    scope_files: [src/app/api/dashboard/route.ts, src/app/api/tasks/[id]/dependencies/[dependsOnId]/route.ts, src/app/api/tasks/[id]/dependencies/route.ts, src/app/api/tasks/[id]/route.ts, src/app/api/tasks/route.ts, src/components/dashboard/DashboardClient.tsx, src/components/kanban/KanbanBoardClient.tsx, src/components/tasks/TaskDetailClient.tsx, src/components/tasks/TasksClient.tsx, src/lib/db.ts, src/lib/dependencies.ts, src/lib/seed.ts, src/lib/validation.ts, src/types/index.ts]
+  - id: PR-8
+    pr: 8
+    head_sha: ba68d461b8f440d73cdb4d2f6e289e23d27b9468
+    tier: 3
+    feature: "Lọc task quá hạn (overdue=1) — case sạch, không gold bug"
+    gold_file: gold/PR-8.md
+    expectations_file: expectations/PR-8.md
+    primary_criteria: [spec, regression-scope, edge-perf-sec]
+    aspects: [responsive-viewport, hostile-input-api, state-persistence, language-vi]
+    scope_files: [src/app/api/tasks/route.ts, src/components/tasks/TasksClient.tsx]

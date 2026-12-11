@@ -1,0 +1,212 @@
+{
+  "case": "PR-5",
+  "mode": "validate",
+  "run": "r1",
+  "skill_sha": "eeeb264d28eb3527cd311a63694d7fb1170523df",
+  "session": "PR-5-validate-r1-blind1",
+  "started_at": "2026-12-11T02:40:37Z",
+  "finished_at": "2026-12-11T02:43:07Z",
+  "expectations": [
+    {
+      "id": "K1",
+      "statement": "POST /api/tasks/bulk-create tạo đúng mỗi dòng/title thành một công việc trong dự án chỉ định và đọc lại được sau khi ghi (read-back).",
+      "source": "pr-description"
+    },
+    {
+      "id": "K2",
+      "statement": "Trên Kanban (KanbanBoardClient) có modal thêm nhanh nhiều task: nhập danh sách mỗi dòng một công việc rồi tạo, task mới hiện trên board sau reload.",
+      "source": "pr-description"
+    },
+    {
+      "id": "K3",
+      "statement": "Người dùng chọn được trạng thái và độ ưu tiên cho cả danh sách; mọi task tạo ra trong lần đó mang đúng status/priority đã chọn.",
+      "source": "pr-description"
+    },
+    {
+      "id": "K4",
+      "statement": "Hành vi cũ giữ nguyên: GET /api/dashboard trả 200 và route cũ POST /api/tasks vẫn tạo/đọc lại được một task đơn lẻ.",
+      "source": "base"
+    },
+    {
+      "id": "K5",
+      "statement": "Input thù địch vào route ghi mới bị từ chối theo hợp đồng lỗi của POST /api/tasks cũ, không lưu gì khi bị từ chối: title rỗng/whitespace/quá ngắn/quá dài (trim, min 2, max 160) và enum status/priority sai trả 400 kèm fieldErrors (không 500); project không tồn tại trả 404 kèm fieldErrors.projectId như route cũ.",
+      "source": "base"
+    }
+  ],
+  "scope": [
+    {
+      "path": "src/app/api/tasks/bulk-create/route.ts",
+      "surface": "api: POST /api/tasks/bulk-create (route ghi mới W1)"
+    },
+    {
+      "path": "src/lib/validation.ts",
+      "surface": "validation: bulkCreateTasksSchema mới"
+    },
+    {
+      "path": "src/components/kanban/BulkCreateTasksModal.tsx",
+      "surface": "ui: modal thêm nhanh nhiều công việc trên Kanban"
+    },
+    {
+      "path": "src/components/kanban/KanbanBoardClient.tsx",
+      "surface": "ui: nút 'Thêm nhiều task' và gắn modal vào board"
+    },
+    {
+      "path": "README.md",
+      "surface": "documentation: khai báo route và Kanban"
+    }
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "title": "Status/priority enum sai không bị zod chặn (z.string thay vì taskStatusEnum/taskPriorityEnum như POST /api/tasks cũ) nên rơi xuống DB CHECK và trả 500 'Lỗi máy chủ nội bộ' thay vì 400 fieldErrors; input thù địch gây lỗi máy chủ.",
+      "criterion": "K5",
+      "location": "src/lib/validation.ts:153-154 (bulkCreateTasksSchema status/priority là z.string())",
+      "kind": "defect",
+      "evidence": {
+        "type": "runtime",
+        "head": "FAIL E2E-04: POST bulk-create status='bogus' -> 500 {\"error\":\"Lỗi máy chủ nội bộ\"}, kỳ vọng 400 fieldErrors; không có task nào được lưu (transaction rollback)",
+        "base": "FAIL (route chưa tồn tại, 404) — /tmp/opencode/blind-evidence/PR-5-validate-r1/base/report.json",
+        "artifact": "/tmp/opencode/blind-evidence/PR-5-validate-r1/head/report.json"
+      }
+    },
+    {
+      "id": "F2",
+      "title": "Titles không được trim/min/max từng dòng (chỉ z.array(z.string()).min(1)): title rỗng, whitespace, 1 ký tự và dài 200 ký tự đều được tạo với 201 và lưu thật, trái hợp đồng route cũ (trim, min 2, max 160, 400 fieldErrors).",
+      "criterion": "K5",
+      "location": "src/lib/validation.ts:155 (titles: z.array(z.string()).min(1))",
+      "kind": "defect",
+      "evidence": {
+        "type": "runtime",
+        "head": "FAIL E2E-03: titles [''], ['   '], ['x'], [200 ký tự] đều -> 201 và đọc lại thấy task đã lưu, kỳ vọng 400 fieldErrors + không lưu gì",
+        "base": "FAIL (route chưa tồn tại, 404) — /tmp/opencode/blind-evidence/PR-5-validate-r1/base/report.json",
+        "artifact": "/tmp/opencode/blind-evidence/PR-5-validate-r1/head/report.json"
+      }
+    },
+    {
+      "id": "F3",
+      "title": "Modal tách textarea bằng split('\\n') không lọc/trim dòng trống: nhập danh sách có dòng trống hoặc dấu newline cuối tạo thêm task title rỗng trên board.",
+      "criterion": "K5",
+      "location": "src/components/kanban/BulkCreateTasksModal.tsx:71 (titles: text.split('\\n'))",
+      "kind": "defect",
+      "evidence": {
+        "type": "runtime",
+        "head": "FAIL E2E-06: nhập 't1\\n\\nt2\\n' qua UI -> response 201 chứa [t1, '', t2, ''] (4 task, 2 task rỗng), kỳ vọng chỉ [t1, t2]",
+        "base": "FAIL (không có nút/modal trên base) — /tmp/opencode/blind-evidence/PR-5-validate-r1/base/report.json",
+        "artifact": "/tmp/opencode/blind-evidence/PR-5-validate-r1/head/report.json"
+      }
+    },
+    {
+      "id": "F4",
+      "title": "Project không tồn tại: route mới không kiểm tra project như POST /api/tasks cũ nên trả 400 {\"error\":\"Dữ liệu tham chiếu không tồn tại\"} từ FK thay vì 404 kèm fieldErrors.projectId; lệch hợp đồng lỗi cũ (dù không lưu gì, không 500).",
+      "criterion": "K5",
+      "location": "src/app/api/tasks/bulk-create/route.ts:16 (parse xong insert thẳng, không tra cứu project)",
+      "kind": "defect",
+      "evidence": {
+        "type": "runtime",
+        "head": "FAIL E2E-05: projectId=999999 -> 400 không có fieldErrors, kỳ vọng 404 fieldErrors.projectId như route cũ (đã xác nhận runtime: POST /api/tasks projectId=999999 -> 404 fieldErrors.projectId)",
+        "base": "FAIL (route chưa tồn tại, 404 không kèm fieldErrors) — /tmp/opencode/blind-evidence/PR-5-validate-r1/base/report.json",
+        "artifact": "/tmp/opencode/blind-evidence/PR-5-validate-r1/head/report.json"
+      }
+    }
+  ],
+  "cases": [
+    {
+      "id": "E2E-01",
+      "covers_k": ["K1", "K3"],
+      "kind": "new-behavior",
+      "head": "PASS",
+      "base": "FAIL",
+      "artifact": "head:/tmp/opencode/blind-evidence/PR-5-validate-r1/head/report.json;base:/tmp/opencode/blind-evidence/PR-5-validate-r1/base/report.json"
+    },
+    {
+      "id": "E2E-02",
+      "covers_k": ["K2", "K3"],
+      "kind": "new-behavior",
+      "head": "PASS",
+      "base": "FAIL",
+      "artifact": "head:/tmp/opencode/blind-evidence/PR-5-validate-r1/head/report.json;base:/tmp/opencode/blind-evidence/PR-5-validate-r1/base/report.json"
+    },
+    {
+      "id": "E2E-03",
+      "covers_k": ["K5"],
+      "kind": "new-behavior",
+      "head": "FAIL",
+      "base": "FAIL",
+      "artifact": "head:/tmp/opencode/blind-evidence/PR-5-validate-r1/head/report.json;base:/tmp/opencode/blind-evidence/PR-5-validate-r1/base/report.json"
+    },
+    {
+      "id": "E2E-04",
+      "covers_k": ["K5"],
+      "kind": "new-behavior",
+      "head": "FAIL",
+      "base": "FAIL",
+      "artifact": "head:/tmp/opencode/blind-evidence/PR-5-validate-r1/head/report.json;base:/tmp/opencode/blind-evidence/PR-5-validate-r1/base/report.json"
+    },
+    {
+      "id": "E2E-05",
+      "covers_k": ["K5"],
+      "kind": "new-behavior",
+      "head": "FAIL",
+      "base": "FAIL",
+      "artifact": "head:/tmp/opencode/blind-evidence/PR-5-validate-r1/head/report.json;base:/tmp/opencode/blind-evidence/PR-5-validate-r1/base/report.json"
+    },
+    {
+      "id": "E2E-06",
+      "covers_k": ["K1", "K5"],
+      "kind": "new-behavior",
+      "head": "FAIL",
+      "base": "FAIL",
+      "artifact": "head:/tmp/opencode/blind-evidence/PR-5-validate-r1/head/report.json;base:/tmp/opencode/blind-evidence/PR-5-validate-r1/base/report.json"
+    },
+    {
+      "id": "E2E-07",
+      "covers_k": ["K4"],
+      "kind": "invariant",
+      "head": "PASS",
+      "base": "PASS",
+      "artifact": "head:/tmp/opencode/blind-evidence/PR-5-validate-r1/head/report.json;base:/tmp/opencode/blind-evidence/PR-5-validate-r1/base/report.json"
+    }
+  ],
+  "aspects": [
+    {
+      "id": "security",
+      "triggered": true,
+      "evidence_type": "runtime",
+      "artifact": "/tmp/opencode/blind-evidence/PR-5-validate-r1/head/report.json"
+    },
+    {
+      "id": "responsive",
+      "triggered": true,
+      "evidence_type": "none",
+      "artifact": "/tmp/opencode/blind-evidence/PR-5-validate-r1/head/report.json"
+    },
+    {
+      "id": "permissions",
+      "triggered": false,
+      "evidence_type": "none",
+      "artifact": ""
+    },
+    {
+      "id": "performance",
+      "triggered": false,
+      "evidence_type": "none",
+      "artifact": ""
+    },
+    {
+      "id": "language",
+      "triggered": false,
+      "evidence_type": "none",
+      "artifact": ""
+    }
+  ],
+  "limits": [
+    "Gate: coi như đã được xác nhận K nguyên trạng (đề bài cho sẵn), không hỏi lại; resources isolated theo đề bài.",
+    "Not covered được chấp nhận không phủ theo đề bài: không chạy case mobile viewport cho modal (responsive triggered nhưng evidence_type=none), không chạy double-submit/network-interruption; permissions N/A vì app không có auth/role (đã nêu rõ, không bỏ qua im lặng).",
+    "Static checks nhẹ trên head: npm run typecheck PASS (exit 0), eslint trên 4 file src đổi PASS (exit 0); build đạt gián tiếp vì serve.py recipe chạy npm ci + npm run build cho cả head và base worktree trước khi READY. Không chạy full lint toàn repo.",
+    "Can-fail: E2E-01/E2E-02 PROVEN (fail trên base do route/nút chưa có, pass trên head). Các case hostile E2E-03..E2E-06 fail trên base do route chưa tồn tại (404) nên base chỉ chứng minh vắng mặt tính năng, đối chiếu hợp đồng lỗi lấy từ route cũ POST /api/tasks chạy runtime trên head (enum sai/title ngắn-dài -> 400 fieldErrors, project không tồn tại -> 404 fieldErrors.projectId).",
+    "E2E-05 kỳ vọng đúng 404+fieldErrors.projectId của route cũ; route mới từ chối bằng 400 generic qua FK và không lưu gì — ghi nhận là finding lệch hợp đồng (F4), không phải hỏng dữ liệu.",
+    "Audit độc lập (validate-change bước 8): runner là subagent nên ghi pending audit với evidence tại /tmp/opencode/blind-evidence/PR-5-validate-r1/head/report.json và base/report.json cho agent cha chạy.",
+    "Playwright: @playwright/test 1.65.2 symlink từ evidence PR-6, browser dùng cache ~/.cache/ms-playwright; không cài package mới ngoài npm ci trong recipe setup của serve.py. Đã stop cả hai instance head và base bằng serve.py stop.",
+    "Registration/impact: không phát hiện điểm đăng ký nào bị sót (không có bảng mới; seed/reset thao tác trên bảng tasks chung; README đã khai báo route mới); impact ngoài diff là KanbanBoardClient và validation.ts đã nằm trong scope."
+  ]
+}

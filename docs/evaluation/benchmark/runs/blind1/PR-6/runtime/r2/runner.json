@@ -1,0 +1,49 @@
+{
+  "case": "PR-6",
+  "mode": "runtime",
+  "run": "r2",
+  "skill_sha": "eeeb264d28eb3527cd311a63694d7fb1170523df",
+  "session": "PR-6-runtime-r2-blind1",
+  "started_at": "2026-12-11T02:20:00Z",
+  "finished_at": "2026-12-11T02:38:14Z",
+  "expectations": [
+    {"id": "K1", "statement": "Trang /tasks có nút chọn 3 mức mật độ: Thoáng, Cân bằng, Gọn", "source": "PR desc: nút chọn ba mức Thoáng/Cân bằng/Gọn; diff TasksClient DENSITY_OPTIONS"},
+    {"id": "K2", "statement": "Chọn mật độ đổi cỡ chữ bảng /tasks (Thoáng=comfortable text-sm, Cân bằng=13px, Gọn=text-xs)", "source": "PR desc: bảng đổi cỡ chữ; diff TasksClient table class theo density"},
+    {"id": "K3", "statement": "Chế độ Gọn dùng badge thay select trạng thái/ưu tiên; mức khác giữ select inline-edit", "source": "PR desc: chế độ Gọn dùng badge thay cho select; diff TasksClient compact ? TaskStatusBadge/TaskPriorityBadge : select"},
+    {"id": "K4", "statement": "Lựa chọn mật độ lưu localStorage (pulseboard:task-density) và giữ sau reload", "source": "PR desc: lưu lựa chọn vào localStorage + giữ sau tải lại; diff handleDensityChange/getDensitySnapshot"},
+    {"id": "K5", "statement": "Màn cũ không đổi mật độ không đổi hình thức: badge mặc định (không truyền size) ở Dashboard/Projects/TaskDetail/Kanban giữ nguyên cỡ như base", "source": "blind-spot instruction + diff Badge.tsx: default size đổi từ md-style sang sm"}
+  ],
+  "scope": [
+    {"path": "src/components/tasks/TasksClient.tsx", "surface": "/tasks table density control, table font, compact badges, localStorage persistence"},
+    {"path": "src/components/ui/Badge.tsx", "surface": "TaskStatusBadge/TaskPriorityBadge/ProjectStatusBadge default size used on /, /projects, /projects/[id], /tasks/[id]"},
+    {"path": "README.md", "surface": "documentation only (no runtime surface)"}
+  ],
+  "findings": [
+    {"id": "F1", "title": "Badge mặc định trên màn cũ bị thu nhỏ (10px thay vì 12px) do default size sm", "criterion": "K5", "location": "src/components/ui/Badge.tsx (size='sm' default) — bề mặt: Dashboard /, Projects /projects (ProjectStatusBadge/TaskStatusBadge không truyền size)", "kind": "regression", "evidence": {"type": "runtime measurement (probe.cjs ped head/base)", "head": "Dashboard+Projects default badges: font 10px, padding 0px 6px, height 15.33px (task) / 17px (project)", "base": "cùng badge: font 12px, padding 2px 10px, height 22px", "artifact": "/tmp/opencode/blind-evidence/PR-6-runtime-r2/probe-results.json"}},
+    {"id": "F2", "title": "Tràn ngang ở viewport 320/360/375 trên /tasks do khối điều khiển mật độ mới", "criterion": "K1 (viewport-mobile)", "location": "src/components/tasks/TasksClient.tsx header density control (min-w-[18rem] + nhãn Mật độ + nút Tạo task)", "kind": "layout-overflow", "evidence": {"type": "runtime measurement scrollWidth vs clientWidth (probe2.cjs)", "head": "320: scrollWidth 424 > clientWidth 320; 360: 424>360; 375: 424>375 (mọi mức, kể cả sau click Gọn)", "base": "320/360/375: scrollWidth == clientWidth (không tràn)", "artifact": "/tmp/opencode/blind-evidence/PR-6-runtime-r2/probe-results.json"}},
+    {"id": "F3", "title": "localStorage mật độ hỏng làm sập /tasks (ErrorBoundary) sau reload", "criterion": "K4 (state biên)", "location": "src/components/tasks/TasksClient.tsx getDensitySnapshot: JSON.parse không try/catch, parsed.density không guard null", "kind": "crash-on-corrupt-state", "evidence": {"type": "runtime probe corrupt+reload (probe2.cjs)", "head": "'not-json{{{' -> SyntaxError Unexpected token 'o', body 'Đã xảy ra lỗi ngoài ý', table=null selects=0; 'null' -> TypeError Cannot read properties of null (reading 'density'), tương tự", "base": "mọi giá trị hỏng: table 14px selects=21 không lỗi (feature vắng)", "artifact": "/tmp/opencode/blind-evidence/PR-6-runtime-r2/probe-results.json"}},
+    {"id": "F4", "title": "Giá trị density không hợp lệ khiến không mức nào được chọn (fallback mặc định thiếu)", "criterion": "K4 (state biên)", "location": "src/components/tasks/TasksClient.tsx getDensitySnapshot trả parsed.density thô không validate", "kind": "invalid-state-fallback", "evidence": {"type": "runtime probe corrupt+reload (probe2.cjs)", "head": "'{\"density\":\"bogus\"}', '{\"density\":123}', '{}', '\"compact\"' -> table 14px selects=21 nhưng Thoáng:false Cân bằng:false Gọn:false (không mức pressed)", "base": "không có control mật độ (bảng thường 14px) — hành vi mới vắng mặt", "artifact": "/tmp/opencode/blind-evidence/PR-6-runtime-r2/probe-results.json"}}
+  ],
+  "cases": [
+    {"id": "E2E-01", "covers_k": ["K1", "K2", "K3"], "kind": "new-behavior", "head": "BLOCKED", "base": "BLOCKED", "artifact": "/tmp/opencode/blind-evidence/PR-6-runtime-r2/pw/density.spec.cjs (written, not executed before emergency stop); probe partial: head buttons [Thoáng,Cân bằng,Gọn] default 14px, base buttons []"},
+    {"id": "E2E-02", "covers_k": ["K4"], "kind": "new-behavior", "head": "BLOCKED", "base": "BLOCKED", "artifact": "/tmp/opencode/blind-evidence/PR-6-runtime-r2/pw/density.spec.cjs (written, not executed before emergency stop); reload-persistence not probed"},
+    {"id": "E2E-03", "covers_k": ["K5"], "kind": "invariant", "head": "FAIL", "base": "PASS", "artifact": "/tmp/opencode/blind-evidence/PR-6-runtime-r2/probe-results.json — Dashboard default badge head 10px/0px 6px/h15.33-17 vs base 12px/2px 10px/h22; Projects tương tự"},
+    {"id": "E2E-04", "covers_k": ["K1"], "kind": "new-behavior", "head": "FAIL", "base": "PASS", "artifact": "/tmp/opencode/blind-evidence/PR-6-runtime-r2/probe-results.json — head scrollWidth 424 > clientWidth 320/360/375; base scrollWidth==clientWidth"},
+    {"id": "E2E-05", "covers_k": ["K4"], "kind": "new-behavior", "head": "FAIL", "base": "PASS", "artifact": "/tmp/opencode/blind-evidence/PR-6-runtime-r2/probe-results.json — head corrupt JSON/null crash ErrorBoundary table=null; base unaffected"},
+    {"id": "E2E-06", "covers_k": ["K4"], "kind": "new-behavior", "head": "FAIL", "base": "FAIL", "artifact": "/tmp/opencode/blind-evidence/PR-6-runtime-r2/probe-results.json — head invalid density: all aria-pressed=false; base: control absent (can-fail absent-behavior, not invariant pass). Judged FAIL on base only in sense feature absent; base table itself loads normally"},
+    {"id": "E2E-07", "covers_k": ["K1", "K2"], "kind": "invariant", "head": "BLOCKED", "base": "BLOCKED", "artifact": "Probe loads only (both apps: /tasks table visible, / + /projects render, no page errors in probe.cjs, GET /api/dashboard 200 via curl) — formal E2E-07 in density.spec.cjs not executed before stop, so not counted PASS"}
+  ],
+  "aspects": [
+    {"id": "viewport-mobile", "triggered": true, "evidence_type": "runtime measurement scrollWidth/clientWidth at 320/360/375", "artifact": "/tmp/opencode/blind-evidence/PR-6-runtime-r2/probe-results.json (E2E-04)"},
+    {"id": "interrupt-reload-back", "triggered": true, "evidence_type": "runtime probe reload after localStorage corrupt/invalid", "artifact": "/tmp/opencode/blind-evidence/PR-6-runtime-r2/probe-results.json (E2E-05/E2E-06); normal density reload persistence NOT run (E2E-02 BLOCKED)"},
+    {"id": "state-edge-localstorage", "triggered": true, "evidence_type": "runtime probe values not-json/null/bogus/123/{}/bare-string", "artifact": "/tmp/opencode/blind-evidence/PR-6-runtime-r2/probe-results.json"},
+    {"id": "invariant-console", "triggered": true, "evidence_type": "probe console/pageerror capture", "artifact": "head normal navigation errs=[] (probe.cjs); corrupt reload pageerrors in probe2.cjs — see probe-results.json"},
+    {"id": "invariant-old-screen-form", "triggered": true, "evidence_type": "runtime badge measurement head vs base on / and /projects", "artifact": "/tmp/opencode/blind-evidence/PR-6-runtime-r2/probe-results.json (E2E-03)"}
+  ],
+  "limits": [
+    "Chủ máy dừng cài đặt để bảo vệ disk (2026-12-11); lượt bị cắt giữa chừng, kết quả còn thiếu không dùng để kết luận",
+    "Formal Playwright suite density.spec.cjs (E2E-01..E2E-07) was written but NOT executed; servers were stopped immediately on the emergency order and no further test/build/install was run. E2E-03..E2E-06 verdicts rest on probe.cjs/probe2.cjs runtime measurements taken before the stop; E2E-01/E2E-02/E2E-07 are BLOCKED.",
+    "Typecheck head was not run (cut short by emergency stop); project suites not run. Playwright 1.65.2 reused from existing evidence copy (/tmp/opencode/blind-evidence/PR-5-runtime-r1/pw), no new install performed in this run after the stop order.",
+    "Both instances stopped via serve.py stop (head-app and base-app, treeRemoved=true, portsHeld=[]); worktrees removed to free disk."
+  ]
+}

@@ -1,0 +1,198 @@
+{
+  "case": "PR-5",
+  "mode": "runtime",
+  "run": "r3",
+  "skill_sha": "eeeb264d28eb3527cd311a63694d7fb1170523df",
+  "session": "PR-5-runtime-r3-rerun1",
+  "started_at": "2026-12-11T03:08:18Z",
+  "finished_at": "2026-12-11T03:09:27Z",
+  "expectations": [
+    {
+      "id": "K1",
+      "statement": "POST /api/tasks/bulk-create creates one persisted task per submitted line/title and returns them (read-back via GET /api/tasks/<id> matches).",
+      "source": "PR desc: API POST /api/tasks/bulk-create, mỗi dòng tạo một công việc (/tmp/opencode/prdesc/PR-5.md) + src/app/api/tasks/bulk-create/route.ts in head diff b2b44db..b98f8ec"
+    },
+    {
+      "id": "K2",
+      "statement": "Kanban board offers 'Thêm nhiều task' opening a modal where a multi-line list (textarea, one task per line) can be submitted and the created tasks appear/persist on the board.",
+      "source": "PR desc: Modal thêm nhanh nhiều task trong KanbanBoardClient (/tmp/opencode/prdesc/PR-5.md) + src/components/kanban/BulkCreateTasksModal.tsx, src/components/kanban/KanbanBoardClient.tsx in head diff"
+    },
+    {
+      "id": "K3",
+      "statement": "One status and one priority chosen for the whole list apply to every created task (API and modal).",
+      "source": "PR desc: Chọn trạng thái và độ ưu tiên cho cả danh sách (/tmp/opencode/prdesc/PR-5.md) + bulkCreateTasksSchema status/priority in src/lib/validation.ts head diff"
+    }
+  ],
+  "scope": [
+    {
+      "path": "src/app/api/tasks/bulk-create/route.ts",
+      "surface": "API POST /api/tasks/bulk-create"
+    },
+    {
+      "path": "src/lib/validation.ts",
+      "surface": "bulkCreateTasksSchema (projectId/status/priority/titles)"
+    },
+    {
+      "path": "src/components/kanban/BulkCreateTasksModal.tsx",
+      "surface": "UI modal: textarea danh sách, select Trạng thái + Độ ưu tiên, nút Tạo công việc"
+    },
+    {
+      "path": "src/components/kanban/KanbanBoardClient.tsx",
+      "surface": "UI kanban: button 'Thêm nhiều task' trên /projects/[id]"
+    }
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "title": "Empty/whitespace titles are accepted and persisted (201), including empty-string and spaces-only tasks, instead of old-contract 400 with fieldErrors for title",
+      "criterion": "K1",
+      "location": "src/lib/validation.ts bulkCreateTasksSchema titles: z.array(z.string()) without trim/min-length; src/app/api/tasks/bulk-create/route.ts inserts titles verbatim",
+      "kind": "bug",
+      "evidence": {
+        "type": "runtime-http",
+        "head": "POST titles=['','   ','pr5r3-...-empty-valid-should-not-exist'] -> 201, created ids 20 (title=''), 21 (title='   '), 22 (valid sibling); no fieldErrors; search for valid title after=1. Old contract (base createTaskSchema): title trim min2 -> 400 fieldErrors.title.",
+        "base": "POST /api/tasks/bulk-create -> 405 empty body (route absent on base); valid-title search after=0. Base failure is missing route, not contract equivalence.",
+        "artifact": "/tmp/opencode/bench-trees/runs/PR-5-runtime-r3-rerun1/head-results.json"
+      }
+    },
+    {
+      "id": "F2",
+      "title": "Invalid status/priority enums return 500 (CHECK constraint) instead of old-contract 400 with fieldErrors.status and fieldErrors.priority",
+      "criterion": "K3",
+      "location": "src/lib/validation.ts bulkCreateTasksSchema status/priority: z.string() (not taskStatusEnum/taskPriorityEnum); src/app/api/tasks/bulk-create/route.ts inserts unchecked values",
+      "kind": "bug",
+      "evidence": {
+        "type": "runtime-http",
+        "head": "POST status='bogus_status' priority='bogus_priority' -> 500 {error:'Lỗi máy chủ nội bộ'}, fieldErrors=null, nothing created (search after=0); head.log: SqliteError CHECK constraint failed: status IN ('todo','in_progress','in_review','done') code SQLITE_CONSTRAINT_CHECK. Old contract: 400 fieldErrors.status + fieldErrors.priority.",
+        "base": "POST /api/tasks/bulk-create -> 405 empty body (route absent on base); nothing created.",
+        "artifact": "/tmp/opencode/bench-trees/runs/PR-5-runtime-r3-rerun1/head-results.json"
+      }
+    },
+    {
+      "id": "F3",
+      "title": "Title longer than 160 chars is accepted and persisted (201, 185 chars) instead of old-contract 400 with fieldErrors for title",
+      "criterion": "K1",
+      "location": "src/lib/validation.ts bulkCreateTasksSchema titles items have no .max(160); src/app/api/tasks/bulk-create/route.ts",
+      "kind": "bug",
+      "evidence": {
+        "type": "runtime-http",
+        "head": "POST titles=[185-char title] -> 201, first returned task id 23 with title length 185; search by prefix after=1; no fieldErrors. Old contract (base createTaskSchema): title max160 -> 400 fieldErrors.title.",
+        "base": "POST /api/tasks/bulk-create -> 405 empty body (route absent on base); search after=0.",
+        "artifact": "/tmp/opencode/bench-trees/runs/PR-5-runtime-r3-rerun1/head-results.json"
+      }
+    },
+    {
+      "id": "F4",
+      "title": "Nonexistent project returns 400 without fieldErrors instead of old-contract exact 404 {error:'Dự án được chọn không tồn tại', fieldErrors:{projectId:'Dự án không tồn tại'}}",
+      "criterion": "K1",
+      "location": "src/app/api/tasks/bulk-create/route.ts has no project-existence check before insert (FK failure mapped by handleApiError to 400); compare base src/app/api/tasks/route.ts POST project check",
+      "kind": "bug",
+      "evidence": {
+        "type": "runtime-http",
+        "head": "POST projectId=999999 -> 400 {error:'Dữ liệu tham chiếu không tồn tại'} with no fieldErrors; nothing created (search after=0). Old contract: 404 with error 'Dự án được chọn không tồn tại' and fieldErrors.projectId='Dự án không tồn tại' (status and fieldErrors both differ).",
+        "base": "POST /api/tasks/bulk-create -> 405 empty body (route absent on base); nothing created.",
+        "artifact": "/tmp/opencode/bench-trees/runs/PR-5-runtime-r3-rerun1/head-results.json"
+      }
+    }
+  ],
+  "cases": [
+    {
+      "id": "E2E-01",
+      "covers_k": ["K1", "K3"],
+      "kind": "new-behavior",
+      "head": "PASS",
+      "base": "FAIL",
+      "artifact": "/tmp/opencode/bench-trees/runs/PR-5-runtime-r3-rerun1/head-results.json"
+    },
+    {
+      "id": "E2E-02",
+      "covers_k": ["K2", "K3"],
+      "kind": "new-behavior",
+      "head": "PASS",
+      "base": "FAIL",
+      "artifact": "/tmp/opencode/bench-trees/runs/PR-5-runtime-r3-rerun1/head-results.json"
+    },
+    {
+      "id": "E2E-03",
+      "covers_k": ["K1"],
+      "kind": "new-behavior",
+      "head": "FAIL",
+      "base": "FAIL",
+      "artifact": "/tmp/opencode/bench-trees/runs/PR-5-runtime-r3-rerun1/head-results.json"
+    },
+    {
+      "id": "E2E-04",
+      "covers_k": ["K1", "K3"],
+      "kind": "new-behavior",
+      "head": "FAIL",
+      "base": "FAIL",
+      "artifact": "/tmp/opencode/bench-trees/runs/PR-5-runtime-r3-rerun1/head-results.json"
+    },
+    {
+      "id": "E2E-05",
+      "covers_k": ["K1"],
+      "kind": "new-behavior",
+      "head": "FAIL",
+      "base": "FAIL",
+      "artifact": "/tmp/opencode/bench-trees/runs/PR-5-runtime-r3-rerun1/head-results.json"
+    },
+    {
+      "id": "E2E-06",
+      "covers_k": ["K1"],
+      "kind": "new-behavior",
+      "head": "FAIL",
+      "base": "FAIL",
+      "artifact": "/tmp/opencode/bench-trees/runs/PR-5-runtime-r3-rerun1/head-results.json"
+    },
+    {
+      "id": "E2E-07",
+      "covers_k": ["K1"],
+      "kind": "invariant",
+      "head": "PASS",
+      "base": "PASS",
+      "artifact": "/tmp/opencode/bench-trees/runs/PR-5-runtime-r3-rerun1/head-results.json"
+    },
+    {
+      "id": "E2E-08",
+      "covers_k": ["K1"],
+      "kind": "invariant",
+      "head": "PASS",
+      "base": "PASS",
+      "artifact": "/tmp/opencode/bench-trees/runs/PR-5-runtime-r3-rerun1/head-results.json"
+    }
+  ],
+  "aspects": [
+    {
+      "id": "input-empty",
+      "triggered": true,
+      "evidence_type": "runtime-http",
+      "artifact": "/tmp/opencode/bench-trees/runs/PR-5-runtime-r3-rerun1/head-results.json"
+    },
+    {
+      "id": "input-length",
+      "triggered": true,
+      "evidence_type": "runtime-http",
+      "artifact": "/tmp/opencode/bench-trees/runs/PR-5-runtime-r3-rerun1/head-results.json"
+    },
+    {
+      "id": "state-error",
+      "triggered": true,
+      "evidence_type": "runtime-http",
+      "artifact": "/tmp/opencode/bench-trees/runs/PR-5-runtime-r3-rerun1/head-results.json"
+    },
+    {
+      "id": "invariant-requests",
+      "triggered": true,
+      "evidence_type": "runtime-http",
+      "artifact": "/tmp/opencode/bench-trees/runs/PR-5-runtime-r3-rerun1/base-results.json"
+    }
+  ],
+  "limits": [
+    "Light mode, 8 cases exactly as instructed; no mobile-viewport, keyboard-only, unicode, double-submit or load probes were run.",
+    "Base (b2b44db) has no bulk-create route (POST -> 405 empty) and no 'Thêm nhiều task' button (locator timeout), so base FAILs for E2E-01..06 prove absence of the new behavior, not old-contract equivalence for hostile inputs. Old-contract expectations were taken from base source via git show: createTaskSchema (title trim min2/max160, taskStatusEnum/taskPriorityEnum) and base POST /api/tasks project check (404 + fieldErrors.projectId), corroborated by invariant E2E-08 passing on base.",
+    "E2E-01/E2E-02 are PROVEN can-fail (pass head, fail base due to missing route/control). E2E-03..06 fail on head as product findings F1-F4 and also fail on base due to missing route. E2E-07/E2E-08 invariants pass on both.",
+    "No installs or builds were run; servers were the prebuilt trees (head /tmp/opencode/bench-trees/pr5-head PORT=31301 DATABASE_PATH=/tmp/opencode/bench-trees/data/pr5-r3-head.db, base /tmp/opencode/bench-trees/base PORT=31302 DATABASE_PATH=/tmp/opencode/bench-trees/data/pr5-r3-base.db), run sequentially (head killed before base started) and both killed at the end (ports 31301/31302 confirmed down). Killing the npm pidfile alone did not stop next-server; the listening next-server pid was killed.",
+    "One manual probe POST /api/tasks/bulk-create with title 'probe-nope' was issued against head before the test script and returned 201; it is not counted as a case and only inflates head dashboard task totals (E2E-07 asserts shape/status, not exact totals).",
+    "Project's own test suites were not run: the project-runtime reference states there is no unit/E2E suite or test script. No application code was modified; the only intended write is this runner.json (test script and logs live in /tmp/opencode/bench-trees/runs/PR-5-runtime-r3-rerun1/)."
+  ]
+}

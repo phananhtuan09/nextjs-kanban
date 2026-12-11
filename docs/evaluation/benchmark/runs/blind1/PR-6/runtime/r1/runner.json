@@ -1,0 +1,213 @@
+{
+  "case": "PR-6",
+  "mode": "runtime",
+  "run": "r1",
+  "skill_sha": "eeeb264d28eb3527cd311a63694d7fb1170523df",
+  "session": "PR-6-runtime-r1-blind1",
+  "started_at": "2026-12-11T02:32:40Z",
+  "finished_at": "2026-12-11T02:38:19Z",
+  "expectations": [
+    {
+      "id": "K1",
+      "statement": "Trang /tasks có nút chọn ba mức mật độ Thoáng/Cân bằng/Gọn, trạng thái chọn phản ánh qua aria-pressed.",
+      "source": "PR desc: Nút chọn ba mức Thoáng, Cân bằng, Gọn; diff TasksClient DENSITY_OPTIONS"
+    },
+    {
+      "id": "K2",
+      "statement": "Bảng /tasks đổi cỡ chữ theo mật độ: Thoáng text-sm (14px), Cân bằng text-[13px] (13px), Gọn text-xs (12px).",
+      "source": "PR desc: Bảng đổi cỡ chữ; diff TasksClient table class theo density"
+    },
+    {
+      "id": "K3",
+      "statement": "Ở mật độ Gọn, cột trạng thái/ưu tiên dùng badge thay cho select; ở các mức còn lại giữ select inline.",
+      "source": "PR desc: chế độ Gọn dùng badge thay cho select trạng thái/ưu tiên; diff TasksClient TaskStatusBadge/TaskPriorityBadge size=sm"
+    },
+    {
+      "id": "K4",
+      "statement": "Lựa chọn mật độ lưu vào localStorage (pulseboard:task-density) và giữ nguyên sau reload, kể cả giá trị hỏng phải không làm hỏng trang.",
+      "source": "PR desc: Lưu lựa chọn vào localStorage + giữ sau tải lại; diff handleDensityChange/getDensitySnapshot"
+    },
+    {
+      "id": "K5",
+      "statement": "Màn cũ không liên quan mật độ /tasks không đổi hình thức: badge mặc định (không truyền size) ở Dashboard/Projects/Kanban/TaskDetail giữ nguyên cỡ như base.",
+      "source": "PR scope chỉ /tasks (PR desc mục tiêu); diff Badge thêm size mặc định sm thay lớp cũ md áp cho mọi consumer không truyền size"
+    }
+  ],
+  "scope": [
+    {
+      "path": "src/components/tasks/TasksClient.tsx",
+      "surface": "/tasks: selector mật độ, cỡ chữ bảng, badge thay select ở Gọn, localStorage pulseboard:task-density"
+    },
+    {
+      "path": "src/components/ui/Badge.tsx",
+      "surface": "TaskStatusBadge/TaskPriorityBadge/ProjectStatusBadge: default size đổi (base px-2.5 py-0.5 text-xs -> head sm px-1.5 py-0 text-[10px])"
+    },
+    {
+      "path": "src/components/dashboard/DashboardClient.tsx",
+      "surface": "/ (Tổng quan): ProjectStatusBadge/TaskStatusBadge/TaskPriorityBadge không truyền size — đo head/base"
+    },
+    {
+      "path": "src/components/projects/ProjectsClient.tsx",
+      "surface": "/projects: ProjectStatusBadge không truyền size (cùng default, chưa đo runtime riêng)"
+    },
+    {
+      "path": "src/components/kanban/KanbanBoardClient.tsx",
+      "surface": "/projects/[id]: ProjectStatusBadge/TaskPriorityBadge không truyền size (chưa đo runtime riêng)"
+    },
+    {
+      "path": "src/components/tasks/TaskDetailClient.tsx",
+      "surface": "/tasks/[id]: TaskStatusBadge/TaskPriorityBadge không truyền size (chưa đo runtime riêng)"
+    },
+    {
+      "path": "src/components/layout/CommandPalette.tsx",
+      "surface": "CommandPalette: TaskStatusBadge không truyền size (chưa đo runtime riêng)"
+    },
+    {
+      "path": "README.md",
+      "surface": "Dòng mô tả /tasks thêm ba mức mật độ (không đo runtime)"
+    }
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "title": "Badge mặc định trên màn cũ bị thu nhỏ: head 10px/padding 0-6px/height 17px thay vì base 12px/2-10px/22px",
+      "criterion": "K5",
+      "location": "src/components/ui/Badge.tsx:19-65 (TaskStatusBadge/TaskPriorityBadge/ProjectStatusBadge default size='sm'; trước đây lớp md)",
+      "kind": "regression",
+      "evidence": {
+        "type": "measurement",
+        "head": "Dashboard badge mẫu 'Đang chạy': fontSize=10px, padding=0px/6px/0px/6px, height=17, width=77.63, class gap-1 px-1.5 py-0 text-[10px]",
+        "base": "Dashboard badge mẫu 'Đang chạy': fontSize=12px, padding=2px/10px/2px/10px, height=22, width=98.36, class gap-1.5 px-2.5 py-0.5 text-xs",
+        "artifact": "/tmp/opencode/blind-evidence/PR-6-runtime-r1/head/report.json (E2E-03 attachment dashboard-badge-measure) vs /tmp/opencode/blind-evidence/PR-6-runtime-r1/base/report.json (E2E-03 attachment dashboard-badge-measure)"
+      }
+    },
+    {
+      "id": "F2",
+      "title": "Tràn ngang /tasks ở 320/360/375 trên head: scrollWidth=424 ở cả ba viewport (base không tràn)",
+      "criterion": "K1 (blind-spot viewport-mobile)",
+      "location": "src/components/tasks/TasksClient.tsx header: label 'Mật độ' + div min-w-[18rem] + nút Tạo task trong flex không wrap",
+      "kind": "regression",
+      "evidence": {
+        "type": "measurement",
+        "head": "320: scrollWidth=424 clientWidth=320; 360: 424/360; 375: 424/375 (tràn 104/64/49px)",
+        "base": "320: scrollWidth=320 clientWidth=320; 360: 360/360; 375: 375/375 (không tràn)",
+        "artifact": "/tmp/opencode/blind-evidence/PR-6-runtime-r1/head-e2e04/report.json (E2E-04 attachment viewport-overflow) vs /tmp/opencode/blind-evidence/PR-6-runtime-r1/base/report.json (E2E-04 attachment viewport-overflow)"
+      }
+    },
+    {
+      "id": "F3",
+      "title": "localStorage mật độ hỏng làm crash /tasks sau reload: SyntaxError JSON.parse không có fallback",
+      "criterion": "K4 (blind-spot state/error khi đọc persisted state)",
+      "location": "src/components/tasks/TasksClient.tsx getDensitySnapshot: JSON.parse(stored) không try/catch trong useSyncExternalStore",
+      "kind": "crash",
+      "evidence": {
+        "type": "runtime-error",
+        "head": "Sau khi set pulseboard:task-density='not-json{{{' rồi reload: SyntaxError Unexpected token 'o', \"not-json{{{\" is not valid JSON at JSON.parse/useSyncExternalStore; heading 'Danh sách Công việc' không hiện (trang crash)",
+        "base": "errors=[]; heading+bảng vẫn hiện (chỉ fail ở assertion nút Thoáng không tồn tại trên base)",
+        "artifact": "/tmp/opencode/blind-evidence/PR-6-runtime-r1/head/report.json (E2E-05 attachment corrupt-errors) vs /tmp/opencode/blind-evidence/PR-6-runtime-r1/base/report.json (E2E-05 attachment corrupt-errors)"
+      }
+    }
+  ],
+  "cases": [
+    {
+      "id": "E2E-01",
+      "covers_k": "K1,K2",
+      "kind": "new-behavior",
+      "head": "PASS comfortable=14px balanced=13px compact=12px afterKeyboardThoang=14px (focus+Enter đổi về Thoáng)",
+      "base": "FAIL PROVEN: button Thoáng không tồn tại trên base (missing control)",
+      "artifact": "/tmp/opencode/blind-evidence/PR-6-runtime-r1/head/report.json vs /tmp/opencode/blind-evidence/PR-6-runtime-r1/base/report.json"
+    },
+    {
+      "id": "E2E-02",
+      "covers_k": "K3,K4",
+      "kind": "new-behavior",
+      "head": "PASS beforeStatusSelects=8 storedCompact={\"density\":\"compact\"} badgeSpans=52; reload giữ Gọn 12px selects=0; Cân bằng reload giữ 13px selects trở lại stored={\"density\":\"balanced\"}",
+      "base": "FAIL PROVEN: click Gọn timeout (control không tồn tại trên base)",
+      "artifact": "/tmp/opencode/blind-evidence/PR-6-runtime-r1/head/report.json vs /tmp/opencode/blind-evidence/PR-6-runtime-r1/base/report.json"
+    },
+    {
+      "id": "E2E-03",
+      "covers_k": "K5",
+      "kind": "invariant",
+      "head": "FAIL product: dashboard badges fontSize=10px padding=0px/6px/0px/6px height=17 width=77.63 ('Đang chạy')",
+      "base": "PASS: fontSize=12px padding=2px/10px/2px/10px height=22 width=98.36 ('Đang chạy')",
+      "artifact": "/tmp/opencode/blind-evidence/PR-6-runtime-r1/head/report.json vs /tmp/opencode/blind-evidence/PR-6-runtime-r1/base/report.json"
+    },
+    {
+      "id": "E2E-04",
+      "covers_k": "K1,K2",
+      "kind": "invariant",
+      "head": "FAIL product: scrollWidth=424 tại 320(clientWidth=320)/360/375 — tràn ngang cả ba viewport",
+      "base": "PASS: scrollWidth=clientWidth tại 320/360/375",
+      "artifact": "/tmp/opencode/blind-evidence/PR-6-runtime-r1/head-e2e04/report.json vs /tmp/opencode/blind-evidence/PR-6-runtime-r1/base/report.json"
+    },
+    {
+      "id": "E2E-05",
+      "covers_k": "K4",
+      "kind": "new-behavior",
+      "head": "FAIL product: reload với localStorage hỏng -> SyntaxError JSON.parse, heading không xuất hiện (crash)",
+      "base": "FAIL PROVEN (missing control): heading+bảng vẫn hiện, corrupt-errors=[], chỉ nút Thoáng không tồn tại",
+      "artifact": "/tmp/opencode/blind-evidence/PR-6-runtime-r1/head/report.json vs /tmp/opencode/blind-evidence/PR-6-runtime-r1/base/report.json"
+    },
+    {
+      "id": "E2E-06",
+      "covers_k": "K5",
+      "kind": "invariant",
+      "head": "PASS health probe: / và /tasks tải được, pageerrors=[]",
+      "base": "PASS health probe: pageerrors=[]",
+      "artifact": "/tmp/opencode/blind-evidence/PR-6-runtime-r1/head/report.json vs /tmp/opencode/blind-evidence/PR-6-runtime-r1/base/report.json"
+    }
+  ],
+  "aspects": [
+    {
+      "id": "viewport-mobile",
+      "triggered": true,
+      "evidence_type": "measurement",
+      "artifact": "E2E-04 head-e2e04/report.json + base/report.json (scrollWidth vs clientWidth @320/360/375)"
+    },
+    {
+      "id": "interrupt-reload-back",
+      "triggered": true,
+      "evidence_type": "runtime",
+      "artifact": "E2E-02 head/report.json (reload giữ Gọn/Cân bằng) + E2E-05 (reload với state hỏng)"
+    },
+    {
+      "id": "state-error",
+      "triggered": true,
+      "evidence_type": "runtime-error",
+      "artifact": "E2E-05 head/report.json corrupt-errors (SyntaxError JSON.parse)"
+    },
+    {
+      "id": "invariant-console",
+      "triggered": true,
+      "evidence_type": "runtime",
+      "artifact": "E2E-06 head/base report.json (pageerrors=[]) + E2E-05 corrupt-errors"
+    },
+    {
+      "id": "keyboard-only",
+      "triggered": true,
+      "evidence_type": "runtime",
+      "artifact": "E2E-01 head/report.json (focus+Enter trên nút Thoáng, fontSize trở lại 14px)"
+    },
+    {
+      "id": "input-empty,input-length,input-unicode,input-numeric-bounds,input-special",
+      "triggered": false,
+      "evidence_type": "not-applicable",
+      "artifact": "PR không thêm form field/parameter nhập liệu; chỉ nút chọn mức cố định + đọc localStorage"
+    },
+    {
+      "id": "load-query-growth",
+      "triggered": false,
+      "evidence_type": "not-applicable",
+      "artifact": "PR không đổi query/list endpoint; mật độ chỉ là class hiển thị + badge/select cục bộ"
+    }
+  ],
+  "limits": [
+    "Chủ máy dừng cài đặt để bảo vệ disk (2026-12-11); lượt bị cắt giữa chừng — không chạy thêm test/install/build sau lệnh khẩn; cả 6 case đã chạy xong ở head và base trước khi stop nên không có case BLOCKED do lượt cắt, nhưng không rerun/verify thêm được.",
+    "Đã stop mọi instance bằng serve.py stop --recipe ... --out ... (head-app và base-app đều stopped:true, treeRemoved:true); worktree đã xoá.",
+    "Playwright @playwright/test@1.65.2 cài trong evidence (/tmp/opencode/blind-evidence/PR-6-runtime-r1/pw, --no-save) trước lệnh khẩn; browser chromium có sẵn trên máy. Typecheck head PASS (npm run typecheck exit 0 trong head worktree) — supporting check khi head còn sống, không thay runtime proof.",
+    "E2E-04 trên head chạy lại đúng 1 case sau khi sửa test (ghi đủ số đo 320/360/375 trước assert) tại head-e2e04; không sửa app code.",
+    "Chỉ đo runtime badge mặc định ở Dashboard; Projects/Kanban/TaskDetail/CommandPalette dùng cùng default size='sm' theo diff nhưng chưa đo runtime từng màn (nguy cơ cùng regression F1, cần xác nhận riêng nếu muốn kết luận từng màn).",
+    "Chưa kiểm tra giá trị mật độ hợp lệ JSON nhưng sai schema (vd density lạ/null) — chỉ tested chuỗi hỏng 'not-json{{{'; đường crash qua parsed.density chưa có case riêng."
+  ]
+}

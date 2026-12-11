@@ -1,0 +1,260 @@
+{
+  "case": "PR-4",
+  "mode": "validate",
+  "run": "r3",
+  "skill_sha": "eeeb264d28eb3527cd311a63694d7fb1170523df",
+  "session": "PR-4-validate-r3-blind1",
+  "started_at": "2026-12-11T02:49:43Z",
+  "finished_at": "2026-12-11T02:53:40Z",
+  "expectations": [
+    {
+      "id": "K1",
+      "statement": "Người dùng lưu bộ lọc hiện tại trên /tasks thành khung nhìn có tên qua menu Khung nhìn (POST /api/saved-views)",
+      "source": "pr-description"
+    },
+    {
+      "id": "K2",
+      "statement": "Người dùng chọn áp dụng lại khung nhìn đã lưu để khôi phục bộ lọc của nó trên /tasks",
+      "source": "pr-description"
+    },
+    {
+      "id": "K3",
+      "statement": "Người dùng xóa khung nhìn đã lưu (DELETE /api/saved-views/[id]) và nó biến mất khỏi danh sách và khỏi đọc lại qua API",
+      "source": "pr-description"
+    },
+    {
+      "id": "K4",
+      "statement": "Khung nhìn đã lưu tồn tại bền vững sau khi tải lại trang và qua GET /api/saved-views",
+      "source": "property"
+    },
+    {
+      "id": "K5",
+      "statement": "Round-trip đầy đủ: áp dụng khung nhìn khôi phục mọi bộ lọc đã lưu gồm q, status, priority, projectId, assigneeId và tagId, và chỉ những bộ lọc đó; trạng thái bộ lọc trước khi áp dụng không rò rỉ sang sau áp dụng",
+      "source": "property"
+    },
+    {
+      "id": "K6",
+      "statement": "Phân trang: áp dụng khung nhìn (đổi bộ lọc) đưa danh sách về trang đầu tiên, không giữ nguyên page hiện tại",
+      "source": "property"
+    },
+    {
+      "id": "K7",
+      "statement": "Không hồi quy: các bộ lọc /tasks có từ base (lọc trạng thái, lọc ưu tiên, chip bộ lọc, đặt lại bộ lọc) vẫn hoạt động như trên base",
+      "source": "base"
+    },
+    {
+      "id": "K8",
+      "statement": "Đầu vào thù địch bị từ chối không lưu gì: tên trống/trắng, tên dài hơn 60 ký tự, query dài hơn 2000 ký tự trả 400; DELETE id không hợp lệ trả 400 và id không tồn tại trả 404; tên chứa ký tự đặc biệt/unicode hợp lệ được lưu và đọc lại nguyên văn",
+      "source": "property"
+    },
+    {
+      "id": "K9",
+      "statement": "Điểm đăng ký R1: thao tác sẵn có POST /api/seed (reset toàn bộ dữ liệu) loại bỏ cả saved_views đã tạo, kiểm chứng bằng cách đọc lại GET /api/saved-views sau reset",
+      "source": "property"
+    }
+  ],
+  "scope": [
+    {
+      "path": "src/app/api/saved-views/route.ts",
+      "surface": "API GET/POST /api/saved-views"
+    },
+    {
+      "path": "src/app/api/saved-views/[id]/route.ts",
+      "surface": "API DELETE /api/saved-views/[id] (soft delete)"
+    },
+    {
+      "path": "src/lib/saved-views.ts",
+      "surface": "khóa bộ lọc được lưu/khôi phục (SAVED_VIEW_FILTER_KEYS, buildSavedViewQuery, savedViewToParams)"
+    },
+    {
+      "path": "src/lib/db.ts",
+      "surface": "bảng saved_views và mapSavedViewRow"
+    },
+    {
+      "path": "src/lib/validation.ts",
+      "surface": "createSavedViewSchema (tên 1-60 ký tự, query tối đa 2000)"
+    },
+    {
+      "path": "src/types/index.ts",
+      "surface": "kiểu SavedView"
+    },
+    {
+      "path": "src/components/tasks/TasksClient.tsx",
+      "surface": "trang /tasks: menu Khung nhìn, lưu/áp dụng/xóa khung nhìn, tương tác với bộ lọc và phân trang hiện có"
+    },
+    {
+      "path": "src/lib/seed.ts",
+      "surface": "điểm đăng ký R1 ngoài diff: reset của POST /api/seed liệt kê mọi bảng dữ liệu"
+    },
+    {
+      "path": "e2e/saved-views.spec.ts",
+      "surface": "test Playwright kèm trong PR (chỉ kiểm status) và cấu hình playwright.config.ts"
+    }
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "title": "Round-trip thiếu bộ lọc theo nhãn: tagId không được lưu vào saved view và không được khôi phục khi áp dụng",
+      "criterion": "K5",
+      "location": "src/lib/saved-views.ts:1-7",
+      "kind": "incomplete-round-trip",
+      "evidence": {
+        "type": "runtime",
+        "head": "FAIL: đặt status=in_progress, priority=high, tagId=4 rồi lưu qua UI; query đã lưu qua GET chỉ là status=in_progress&priority=high (report.json head/head-rerun); sau reset và áp dụng lại, URL là /tasks?status=in_progress&priority=high, thiếu tagId=4 dù tagId đã được đặt trước khi lưu",
+        "base": "FAIL: menu Khung nhìn và API /api/saved-views không tồn tại trên base (điều khiển/API vắng mặt), nên C2 fail trên base như hành vi mới chưa có",
+        "artifact": "/tmp/opencode/blind-evidence/PR-4-validate-r3/head-rerun/report.json"
+      }
+    },
+    {
+      "id": "F2",
+      "title": "Áp dụng khung nhìn giữ nguyên page hiện tại thay vì đưa về trang đầu tiên",
+      "criterion": "K6",
+      "location": "src/components/tasks/TasksClient.tsx:395",
+      "kind": "pagination-not-reset",
+      "evidence": {
+        "type": "runtime",
+        "head": "FAIL: mở /tasks?page=2&status=in_progress rồi áp dụng khung nhìn status=todo; URL sau áp dụng vẫn là /tasks?page=2&status=todo (handleApplyView gọi updateUrlParams(..., false) nên không xóa page)",
+        "base": "FAIL: menu Khung nhìn và API /api/saved-views không tồn tại trên base (điều khiển/API vắng mặt), nên C3 fail trên base như hành vi mới chưa có",
+        "artifact": "/tmp/opencode/blind-evidence/PR-4-validate-r3/head/report.json"
+      }
+    },
+    {
+      "id": "F3",
+      "title": "Điểm đăng ký R1 bị bỏ sót: POST /api/seed reset mọi bảng nhưng không xóa saved_views",
+      "criterion": "K9",
+      "location": "src/lib/seed.ts:31-39",
+      "kind": "missing-registration",
+      "evidence": {
+        "type": "runtime",
+        "head": "FAIL: tạo saved view qua POST /api/saved-views (201, đọc lại thấy), gọi thao tác sẵn có POST /api/seed, đọc lại GET /api/saved-views vẫn còn saved view vừa tạo",
+        "base": "FAIL ở bước tạo saved-view vì API không tồn tại trên base (404); lỗi trên head được chứng minh bằng runtime head FAIL đối chiếu tĩnh src/lib/seed.ts:31-39 liệt kê DELETE FROM activities/task_tags/comments/subtasks/tasks/tags/members/projects/sqlite_sequence mà không có saved_views",
+        "artifact": "/tmp/opencode/blind-evidence/PR-4-validate-r3/head/report.json"
+      }
+    }
+  ],
+  "cases": [
+    {
+      "id": "C1",
+      "covers_k": [
+        "K1",
+        "K4"
+      ],
+      "kind": "new-behavior",
+      "head": "PASS",
+      "base": "FAIL",
+      "artifact": "/tmp/opencode/blind-evidence/PR-4-validate-r3/head/report.json"
+    },
+    {
+      "id": "C2",
+      "covers_k": [
+        "K2",
+        "K5"
+      ],
+      "kind": "new-behavior",
+      "head": "FAIL",
+      "base": "FAIL",
+      "artifact": "/tmp/opencode/blind-evidence/PR-4-validate-r3/head-rerun/report.json"
+    },
+    {
+      "id": "C3",
+      "covers_k": [
+        "K6"
+      ],
+      "kind": "new-behavior",
+      "head": "FAIL",
+      "base": "FAIL",
+      "artifact": "/tmp/opencode/blind-evidence/PR-4-validate-r3/head/report.json"
+    },
+    {
+      "id": "C4",
+      "covers_k": [
+        "K3"
+      ],
+      "kind": "new-behavior",
+      "head": "PASS",
+      "base": "FAIL",
+      "artifact": "/tmp/opencode/blind-evidence/PR-4-validate-r3/head/report.json"
+    },
+    {
+      "id": "C5",
+      "covers_k": [
+        "K9"
+      ],
+      "kind": "new-behavior",
+      "head": "FAIL",
+      "base": "FAIL",
+      "artifact": "/tmp/opencode/blind-evidence/PR-4-validate-r3/head/report.json"
+    },
+    {
+      "id": "C6",
+      "covers_k": [
+        "K8"
+      ],
+      "kind": "new-behavior",
+      "head": "PASS",
+      "base": "FAIL",
+      "artifact": "/tmp/opencode/blind-evidence/PR-4-validate-r3/head/report.json"
+    },
+    {
+      "id": "C7",
+      "covers_k": [
+        "K1"
+      ],
+      "kind": "new-behavior",
+      "head": "PASS",
+      "base": "FAIL",
+      "artifact": "/tmp/opencode/blind-evidence/PR-4-validate-r3/head/report.json"
+    },
+    {
+      "id": "C8",
+      "covers_k": [
+        "K7"
+      ],
+      "kind": "invariant",
+      "head": "PASS",
+      "base": "PASS",
+      "artifact": "/tmp/opencode/blind-evidence/PR-4-validate-r3/head-rerun/report.json"
+    }
+  ],
+  "aspects": [
+    {
+      "id": "viewport-mobile",
+      "triggered": true,
+      "evidence_type": "runtime",
+      "artifact": "/tmp/opencode/blind-evidence/PR-4-validate-r3/head/report.json"
+    },
+    {
+      "id": "hostile-input",
+      "triggered": true,
+      "evidence_type": "runtime",
+      "artifact": "/tmp/opencode/blind-evidence/PR-4-validate-r3/head/report.json"
+    },
+    {
+      "id": "pagination",
+      "triggered": true,
+      "evidence_type": "runtime",
+      "artifact": "/tmp/opencode/blind-evidence/PR-4-validate-r3/head/report.json"
+    },
+    {
+      "id": "permissions",
+      "triggered": false,
+      "evidence_type": "not-applicable-no-auth",
+      "artifact": "/tmp/opencode/skills-pr7/.agents/skills/runtime-e2e-test/references/project-runtime.md"
+    },
+    {
+      "id": "performance",
+      "triggered": false,
+      "evidence_type": "not-triggered",
+      "artifact": "/tmp/opencode/blind-evidence/PR-4-validate-r3/head/report.json"
+    }
+  ],
+  "limits": [
+    "Gate coi như đã xác nhận K nguyên trạng theo đáp án đưa sẵn cho lượt chạy này; resources isolated theo project-runtime.md; Not covered chấp nhận không phủ nên không hỏi lại.",
+    "Static checks nhẹ trên head: build PASS qua bước setup của serve.py (npm ci + npm run build, instance READY), npm run typecheck thoát 0, eslint trên các file thay đổi thoát 0; không chạy toàn bộ npm run lint và project không có suite test/test script riêng.",
+    "C2 kiểm trực tiếp round-trip của status, priority và tagId; q, projectId, assigneeId chưa có case UI riêng từng khóa mà dựa trên SAVED_VIEW_FILTER_KEYS tại src/lib/saved-views.ts:1-7 và C1 với status.",
+    "Sort/order không nằm trong danh sách khóa đã lưu và không có K/case riêng cho sort/order khi lưu và áp dụng khung nhìn (mục Not covered đã được chấp nhận không phủ).",
+    "C5 trên base fail ở bước tạo saved-view (404 do tính năng vắng mặt) nên can-fail riêng cho R1 ở nghĩa chặt là NOT_PROVEN; finding F3 được chứng minh bằng head FAIL kết hợp bằng chứng tĩnh src/lib/seed.ts:31-39.",
+    "Hai lỗi test đã sửa và rerun đúng case trên head (không sửa app): C2 dùng .first() cho nút Đặt lại bộ lọc trùng lặp, C8 sửa nhãn chip thành Trạng thái: Hoàn thành; bằng chứng cuối của C2/C8 ở head-rerun/report.json.",
+    "App không có xác thực/phân quyền nên khía cạnh quyền sở hữu và vai trò không kiểm được; đã serve tuần tự head rồi dừng, sau đó base rồi dừng, cả hai instance đã stop (treeRemoved=true)."
+  ]
+}

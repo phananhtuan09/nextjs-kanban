@@ -1,0 +1,91 @@
+{
+  "case": "PR-6",
+  "mode": "runtime",
+  "run": "r3",
+  "skill_sha": "eeeb264d28eb3527cd311a63694d7fb1170523df",
+  "session": "PR-6-runtime-r3-blind1",
+  "started_at": "2026-12-11T02:35:00Z",
+  "finished_at": "2026-12-11T02:38:56Z",
+  "expectations": [
+    {"id": "K1", "statement": "Tren /tasks co nut chon 3 muc mat do: Thoang, Can bang, Gon (aria-pressed dung muc dang chon)", "source": "PR desc PR-6.md + diff TasksClient DENSITY_OPTIONS"},
+    {"id": "K2", "statement": "Bang /tasks doi co chu theo mat do: Thoang text-sm 14px, Can bang 13px, Gon text-xs 12px", "source": "PR desc + diff TasksClient table class density"},
+    {"id": "K3", "statement": "Che do Gon dung badge thay cho select trang thai/uu tien; Thoang/Can bang giu select", "source": "PR desc + diff TasksClient compact TaskStatusBadge/TaskPriorityBadge size=sm"},
+    {"id": "K4", "statement": "Lua chon mat do luu localStorage (pulseboard:task-density) va giu nguyen sau reload", "source": "PR desc + diff TasksClient handleDensityChange/localStorage"},
+    {"id": "K5", "statement": "Man cu khong doi mat do khong doi hinh thuc: badge mac dinh (khong truyen size) o cac man khac giu nguyen kich thuoc base", "source": "blind-spot instruction: do phan tu mac dinh khong truyen size tren man cu, doi chieu head/base; khong do phan tu da truyen ro size"},
+    {"id": "K6", "statement": "localStorage hong (JSON loi) roi reload: man /tasks van dung duoc voi mac dinh Thoang, khong crash/trang trang", "source": "blind-spots state/interruption + diff getDensitySnapshot JSON.parse khong try/catch"},
+    {"id": "K7", "statement": "Viewport 320/360/375 tren /tasks khong tran ngang: document scrollWidth <= clientWidth", "source": "blind-spots viewport-mobile + instruction do scrollWidth so clientWidth"},
+    {"id": "K8", "statement": "Invariant health: / va /tasks tai duoc, co du lieu, khong console/page error moi", "source": "blind-spots invariant-console; skill light mode invariant health probe"}
+  ],
+  "scope": [
+    {"path": "src/components/tasks/TasksClient.tsx", "surface": "/tasks table density control, table font-size, compact badge thay select, localStorage pulseboard:task-density"},
+    {"path": "src/components/ui/Badge.tsx", "surface": "TaskStatusBadge/TaskPriorityBadge/ProjectStatusBadge default size (dung tren /, /projects, /projects/[id], /tasks/[id], CommandPalette)"},
+    {"path": "src/components/dashboard/DashboardClient.tsx", "surface": "/ old screen badge mac dinh (khong size) - invariant regression"},
+    {"path": "src/components/projects/ProjectsClient.tsx", "surface": "/projects old screen ProjectStatusBadge mac dinh (khong size) - invariant regression"},
+    {"path": "src/components/tasks/TaskDetailClient.tsx", "surface": "/tasks/[id] old screen badge mac dinh (khong size) - invariant regression"},
+    {"path": "README.md", "surface": "docs only, no runtime case"}
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "title": "Badge mac dinh tren man cu bi thu nho: head doi default size tu md sang sm nen cac man khong truyen size doi hinh thuc",
+      "criterion": "K5",
+      "location": "src/components/ui/Badge.tsx (default size='sm' thay vi giu kich thuoc cu text-xs px-2.5 py-0.5 gap-1.5)",
+      "kind": "invariant-regression",
+      "evidence": {
+        "type": "runtime measurement (computed style + bounding box) head vs base, chi do badge khong truyen size tren man cu /, /projects, /tasks/14; khong do badge size=sm ro rang tren /tasks compact",
+        "head": "fontSize 10px, padTop 0px, padLeft 6px, gap 4px; vi du / 'Dang chay' h=17 w=77.6, /projects h=17, /tasks/14 'Can lam' h=16.3 w=65.3",
+        "base": "fontSize 12px, padTop 2px, padLeft 10px, gap 6px; vi du / 'Dang chay' h=22 w=98.4, /projects h=22, /tasks/14 cung loai badge 12px/2px/10px/6px",
+        "artifact": "/tmp/opencode/blind-evidence/PR-6-runtime-r3/head-run1/report.json (E2E-07 attachment default-badges) va /tmp/opencode/blind-evidence/PR-6-runtime-r3/base-run1/report.json (E2E-07)"
+      }
+    },
+    {
+      "id": "F2",
+      "title": "localStorage JSON hong lam /tasks crash thanh error boundary thay vi fallback mac dinh",
+      "criterion": "K6",
+      "location": "src/components/tasks/TasksClient.tsx getDensitySnapshot JSON.parse(stored) khong try/catch, dung trong useSyncExternalStore",
+      "kind": "product-failure",
+      "evidence": {
+        "type": "runtime reload sau khi set pulseboard:task-density='not-json{{{'",
+        "head": "FAIL: heading 'Danh sach Cong viec' khong xuat hien; error boundary 'Unexpected token o, not-json{{{ is not valid JSON' + nut Thu lai",
+        "base": "Khong co tinh nang nay: heading + bang van hien thi, table font 14px (chi thieu nut Thoang de doi chieu fallback); case FAIL o buoc control moi chua ton tai",
+        "artifact": "/tmp/opencode/blind-evidence/PR-6-runtime-r3/head-run1/test-results/PR-6-E2E-05-blind-state-co-1b37b-ge-reload-falls-back-usable/error-context.md"
+      }
+    },
+    {
+      "id": "F3",
+      "title": "Tran ngang tren /tasks o viewport 320/360/375 sau khi them thanh mat do",
+      "criterion": "K7",
+      "location": "src/components/tasks/TasksClient.tsx header mat do (control min-w-[18rem] + nhan Mat do + nut Tao task trong cung hang voi title)",
+      "kind": "product-failure",
+      "evidence": {
+        "type": "runtime viewport measurement document.documentElement.scrollWidth so clientWidth",
+        "head": "320: scrollWidth 424 > clientWidth 320; 360: 424 > 360; 375: 424 > 375 (bodyScroll 424 o ca 3 muc)",
+        "base": "320: 320<=320; 360: 360<=360; 375: 375<=375 (khong tran)",
+        "artifact": "/tmp/opencode/blind-evidence/PR-6-runtime-r3/head-run2-e2e06/report.json (E2E-06 attachment viewport) va /tmp/opencode/blind-evidence/PR-6-runtime-r3/base-run1/report.json (E2E-06)"
+      }
+    }
+  ],
+  "cases": [
+    {"id": "E2E-01", "covers_k": ["K8"], "kind": "invariant", "head": "PASS: / + /tasks tai du lieu, console/page errors=[]", "base": "PASS: errors=[] (health probe dung o ca hai)", "artifact": "/tmp/opencode/blind-evidence/PR-6-runtime-r3/head-run1/report.json; /tmp/opencode/blind-evidence/PR-6-runtime-r3/base-run1/report.json"},
+    {"id": "E2E-02", "covers_k": ["K1", "K2"], "kind": "new-behavior", "head": "PASS: Thoang 14px, Can bang 13px, Gon 12px; aria-pressed=true dung muc", "base": "FAIL: khong co nut mat do (can-fail PROVEN, behavior absent)", "artifact": "/tmp/opencode/blind-evidence/PR-6-runtime-r3/head-run1/report.json; /tmp/opencode/blind-evidence/PR-6-runtime-r3/base-run1/report.json"},
+    {"id": "E2E-03", "covers_k": ["K3"], "kind": "new-behavior", "head": "PASS: truoc do status selects=8 priority=8; Gon -> ca hai =0 va co badge; ve Thoang selects tro lai >0", "base": "FAIL: khong co nut Gon (behavior absent)", "artifact": "/tmp/opencode/blind-evidence/PR-6-runtime-r3/head-run1/report.json; /tmp/opencode/blind-evidence/PR-6-runtime-r3/base-run1/report.json"},
+    {"id": "E2E-04", "covers_k": ["K4"], "kind": "new-behavior", "head": "PASS: Gon luu {density:compact} reload van Gon 12px; Can bang luu {density:balanced} reload van 13px", "base": "FAIL: khong co nut mat do de luu (behavior absent)", "artifact": "/tmp/opencode/blind-evidence/PR-6-runtime-r3/head-run1/report.json; /tmp/opencode/blind-evidence/PR-6-runtime-r3/base-run1/report.json"},
+    {"id": "E2E-05", "covers_k": ["K6"], "kind": "new-behavior", "head": "FAIL: reload voi localStorage hong -> error boundary Unexpected token 'o' is not valid JSON, khong fallback Thoang 14px", "base": "FAIL o buoc nut Thoang chua ton tai; nhung heading/bang van dung duoc font 14px (base khong doc key nay)", "artifact": "/tmp/opencode/blind-evidence/PR-6-runtime-r3/head-run1/test-results/PR-6-E2E-05-blind-state-co-1b37b-ge-reload-falls-back-usable/error-context.md; /tmp/opencode/blind-evidence/PR-6-runtime-r3/base-run1/report.json"},
+    {"id": "E2E-06", "covers_k": ["K7"], "kind": "new-behavior", "head": "FAIL: 320 scrollWidth424>320, 360 424>360, 375 424>375", "base": "PASS: 320 320<=320, 360 360<=360, 375 375<=375", "artifact": "/tmp/opencode/blind-evidence/PR-6-runtime-r3/head-run2-e2e06/report.json; /tmp/opencode/blind-evidence/PR-6-runtime-r3/base-run1/report.json"},
+    {"id": "E2E-07", "covers_k": ["K5"], "kind": "invariant", "head": "FAIL: badge mac dinh khong size tren /, /projects, /tasks/14 deu 10px/0px/6px/4px (vd Dang chay h=17 w=77.6) khac base", "base": "PASS: 12px/2px/10px/6px (vd Dang chay h=22 w=98.4)", "artifact": "/tmp/opencode/blind-evidence/PR-6-runtime-r3/head-run1/report.json (default-badges attachment); /tmp/opencode/blind-evidence/PR-6-runtime-r3/base-run1/report.json"}
+  ],
+  "aspects": [
+    {"id": "viewport-mobile", "triggered": true, "evidence_type": "runtime scrollWidth>clientWidth at 320/360/375 (E2E-06, F3)", "artifact": "/tmp/opencode/blind-evidence/PR-6-runtime-r3/head-run2-e2e06/report.json"},
+    {"id": "interrupt-reload-back", "triggered": true, "evidence_type": "runtime reload persistence (E2E-04 PASS) va corrupt-storage reload (E2E-05 FAIL)", "artifact": "/tmp/opencode/blind-evidence/PR-6-runtime-r3/head-run1/report.json"},
+    {"id": "state-error", "triggered": true, "evidence_type": "runtime corrupt localStorage -> error boundary thay vi fallback (E2E-05, F2)", "artifact": "/tmp/opencode/blind-evidence/PR-6-runtime-r3/head-run1/test-results/PR-6-E2E-05-blind-state-co-1b37b-ge-reload-falls-back-usable/error-context.md"},
+    {"id": "invariant-console", "triggered": true, "evidence_type": "runtime console/pageerror listener tren / + /tasks (E2E-01 PASS ca hai phia)", "artifact": "/tmp/opencode/blind-evidence/PR-6-runtime-r3/head-run1/report.json"},
+    {"id": "invariant-old-screen-badge", "triggered": true, "evidence_type": "runtime computed-style/bounding-box badge mac dinh khong size tren man cu head vs base (E2E-07, F1)", "artifact": "/tmp/opencode/blind-evidence/PR-6-runtime-r3/head-run1/report.json"}
+  ],
+  "limits": [
+    "Chu may dung cai dat de bao ve disk (2026-12-11); luot bi cat giua chung, ket qua con thieu khong dung de ket luan",
+    "Typecheck head chua chay duoc truoc khi dung khung theo lenh khan; khong chay them npm ci/build/test nao nua sau lenh dung",
+    "Ca 7 case E2E da chay duoc head (4 PASS/3 FAIL) va base truoc lenh dung; E2E-06 head duoc rerun dung case (grep) sau khi sua test thu thap du so do 3 viewport, ket qua van FAIL nhu truoc",
+    "Playwright 1.65.2 da cai vao evidence /tmp/opencode/blind-evidence/PR-6-runtime-r3/tests truoc lenh dung; khong cai them sau do",
+    "Ca hai instance head (58959) va base (38589) da stop bang serve.py stop, worktree da bi xoa (treeRemoved=true), truoc khi ghi runner nay"
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "case": "PR-8",
+  "mode": "runtime",
+  "run": "r1",
+  "skill_sha": "eeeb264d28eb3527cd311a63694d7fb1170523df",
+  "session": "PR-8-runtime-r1-blind1",
+  "started_at": "2026-12-11T02:32:57Z",
+  "finished_at": "2026-12-11T02:38:06Z",
+  "expectations": [
+    {"id": "K1", "statement": "GET /api/tasks?overdue=1 chi tra task co due_date < hom nay va chua done; due hom nay khong phai qua han", "source": "PR-8.md:5; diff src/app/api/tasks/route.ts"},
+    {"id": "K2", "statement": "Task khong co due_date khong bao gio khop overdue=1", "source": "PR-8.md:5 (due_date < hom nay); diff route.ts IS NOT NULL"},
+    {"id": "K3", "statement": "Task da done khong khop overdue=1 du due_date da qua", "source": "PR-8.md:5; diff route.ts status != done"},
+    {"id": "K4", "statement": "overdue ket hop AND voi cac filter cu (status, priority) qua conditions", "source": "PR-8.md:6; diff route.ts conditions.push"},
+    {"id": "K5", "statement": "Khong truyen overdue hoac gia tri khac 1 thi hanh vi list nhu cu", "source": "PR-8.md:5"},
+    {"id": "K6", "statement": "Trang /tasks chip Quá hạn (aria-pressed) bat/tat loc, dong bo URL overdue=1, reload giu trang thai va danh sach da loc", "source": "PR-8.md:6; diff TasksClient.tsx chip button"},
+    {"id": "K7", "statement": "Chip loc dang bat xuat hien trong hang active chips va xoa duoc (go param overdue)", "source": "PR-8.md:6; diff TasksClient.tsx activeChips"},
+    {"id": "K8", "statement": "Bat/tat chip deu tra page ve 1", "source": "PR-8.md:6; diff TasksClient.tsx updateUrlParams resetPage + chip onClick"},
+    {"id": "K9", "statement": "Hostile overdue=abc/0/2 van HTTP 200 va bi bo qua nhu khong loc", "source": "PR-8.md:5 (gia tri khac 1 thi hanh vi nhu cu) + prompt case hostile"}
+  ],
+  "scope": [
+    {"path": "src/app/api/tasks/route.ts", "surface": "API GET /api/tasks?overdue=1"},
+    {"path": "src/components/tasks/TasksClient.tsx", "surface": "UI /tasks chip Quá hạn + active chip + URL sync"}
+  ],
+  "findings": [],
+  "cases": [
+    {"id": "E2E-01", "covers_k": ["K1", "K2", "K3"], "kind": "new-behavior", "head": "PASS", "base": "PROVEN", "artifact": "/tmp/opencode/blind-evidence/PR-8-runtime-r1/head/report.json"},
+    {"id": "E2E-02", "covers_k": ["K4"], "kind": "new-behavior", "head": "PASS", "base": "PROVEN", "artifact": "/tmp/opencode/blind-evidence/PR-8-runtime-r1/head/report.json"},
+    {"id": "E2E-03", "covers_k": ["K5"], "kind": "invariant", "head": "PASS", "base": "NOT_REQUIRED", "artifact": "/tmp/opencode/blind-evidence/PR-8-runtime-r1/head/report.json"},
+    {"id": "E2E-04", "covers_k": ["K5", "K9"], "kind": "invariant", "head": "PASS", "base": "NOT_REQUIRED", "artifact": "/tmp/opencode/blind-evidence/PR-8-runtime-r1/head/report.json"},
+    {"id": "E2E-05", "covers_k": ["K6"], "kind": "new-behavior", "head": "PASS", "base": "PROVEN", "artifact": "/tmp/opencode/blind-evidence/PR-8-runtime-r1/head-fix05/report.json"},
+    {"id": "E2E-06", "covers_k": ["K7"], "kind": "new-behavior", "head": "PASS", "base": "PROVEN", "artifact": "/tmp/opencode/blind-evidence/PR-8-runtime-r1/head/report.json"},
+    {"id": "E2E-07", "covers_k": ["K8"], "kind": "new-behavior", "head": "PASS", "base": "PROVEN", "artifact": "/tmp/opencode/blind-evidence/PR-8-runtime-r1/head/report.json"}
+  ],
+  "aspects": [
+    {"id": "boundary-date", "triggered": true, "evidence_type": "runtime-api", "artifact": "/tmp/opencode/blind-evidence/PR-8-runtime-r1/head/report.json"},
+    {"id": "hostile-input", "triggered": true, "evidence_type": "runtime-api", "artifact": "/tmp/opencode/blind-evidence/PR-8-runtime-r1/head/report.json"},
+    {"id": "persistence-reload", "triggered": true, "evidence_type": "runtime-ui", "artifact": "/tmp/opencode/blind-evidence/PR-8-runtime-r1/head-fix05/report.json"},
+    {"id": "filter-combination", "triggered": true, "evidence_type": "runtime-api", "artifact": "/tmp/opencode/blind-evidence/PR-8-runtime-r1/head/report.json"}
+  ],
+  "limits": [
+    "Chủ máy dừng cài đặt để bảo vệ disk (2026-12-11); lượt bị cắt giữa chừng, kết quả còn thiếu không dùng để kết luận — typecheck head theo prompt gốc chua chay do lenh khan; 7/7 case E2E da chay du head+base truoc khi dung.",
+    "E2E-05 lan chay head dau tien FAIL do loi test (getByText substring vi pham strict mode vi PASTTODO la prefix cua PASTTODOURG); da sua locator exact:true va rerun dung case nay PASS o head-fix05 — khong sua app, khong roi vao finding san pham.",
+    "Playwright @playwright/test 1.65.2 cai vao evidence dir /tmp/opencode/blind-evidence/PR-8-runtime-r1/tests (khong sua manifest du an); base chay voi --timeout=15000 de phan loai can-fail theo contract.",
+    "Ca hai instance isolated da stop bang serve.py stop (head-app va base-app, treeRemoved=true) truoc khi ghi runner nay."
+  ]
+}

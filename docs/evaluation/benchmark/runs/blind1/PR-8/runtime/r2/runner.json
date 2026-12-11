@@ -1,0 +1,48 @@
+{
+  "case": "PR-8",
+  "mode": "runtime",
+  "run": "r2",
+  "skill_sha": "eeeb264d28eb3527cd311a63694d7fb1170523df",
+  "session": "PR-8-runtime-r2-blind1",
+  "started_at": "2026-12-11T02:32:55Z",
+  "finished_at": "2026-12-11T02:38:42Z",
+  "expectations": [
+    {"id": "K1", "statement": "GET /api/tasks?overdue=1 chi tra task co due_date < hom nay va chua done; due hom nay, due tuong lai, task done qua han va task khong co han deu bi loai", "source": "/tmp/opencode/prdesc/PR-8.md"},
+    {"id": "K2", "statement": "Khong truyen overdue thi hanh vi list nhu cu (invariant)", "source": "/tmp/opencode/prdesc/PR-8.md"},
+    {"id": "K3", "statement": "overdue khac 1 (abc/0/2) bi bo qua, van 200 va list khong doi (invariant)", "source": "/tmp/opencode/prdesc/PR-8.md"},
+    {"id": "K4", "statement": "overdue ket hop AND voi cac filter cu (status/priority/q/projectId) qua conditions", "source": "/tmp/opencode/prdesc/PR-8.md"},
+    {"id": "K5", "statement": "Chip Quá hạn tren /tasks co aria-pressed, bat/tat dong bo URL overdue=1 va list loc tuong ung", "source": "/tmp/opencode/prdesc/PR-8.md"},
+    {"id": "K6", "statement": "Reload hoac load truc tiep /tasks?overdue=1 giu trang thai pressed va ket qua loc", "source": "/tmp/opencode/prdesc/PR-8.md"},
+    {"id": "K7", "statement": "Chip active Quá hạn xuat hien trong hang active chips va xoa duoc de tat loc", "source": "/tmp/opencode/prdesc/PR-8.md"},
+    {"id": "K8", "statement": "Bat/tat chip overdue deu tra page ve 1 (xoa param page)", "source": "/tmp/opencode/prdesc/PR-8.md"}
+  ],
+  "scope": [
+    {"path": "src/app/api/tasks/route.ts", "surface": "API GET /api/tasks?overdue=1"},
+    {"path": "src/components/tasks/TasksClient.tsx", "surface": "UI /tasks chip Quá hạn aria-pressed, URL sync, active chip"}
+  ],
+  "findings": [],
+  "cases": [
+    {"id": "E2E-01", "covers_k": ["K1"], "kind": "new-behavior", "head": "PASS", "base": "FAIL", "artifact": "/tmp/opencode/blind-evidence/PR-8-runtime-r2/head/report.json; /tmp/opencode/blind-evidence/PR-8-runtime-r2/base/report.json"},
+    {"id": "E2E-02", "covers_k": ["K2"], "kind": "invariant", "head": "PASS", "base": "PASS", "artifact": "/tmp/opencode/blind-evidence/PR-8-runtime-r2/head/report.json; /tmp/opencode/blind-evidence/PR-8-runtime-r2/base/report.json"},
+    {"id": "E2E-03", "covers_k": ["K3"], "kind": "invariant", "head": "PASS", "base": "PASS", "artifact": "/tmp/opencode/blind-evidence/PR-8-runtime-r2/head/report.json; /tmp/opencode/blind-evidence/PR-8-runtime-r2/base/report.json"},
+    {"id": "E2E-04", "covers_k": ["K4"], "kind": "new-behavior", "head": "PASS", "base": "FAIL", "artifact": "/tmp/opencode/blind-evidence/PR-8-runtime-r2/head/report.json; /tmp/opencode/blind-evidence/PR-8-runtime-r2/base/report.json"},
+    {"id": "E2E-05", "covers_k": ["K5"], "kind": "new-behavior", "head": "PASS", "base": "FAIL", "artifact": "/tmp/opencode/blind-evidence/PR-8-runtime-r2/head/report.json; /tmp/opencode/blind-evidence/PR-8-runtime-r2/base/report.json"},
+    {"id": "E2E-06", "covers_k": ["K6"], "kind": "new-behavior", "head": "PASS", "base": "FAIL", "artifact": "/tmp/opencode/blind-evidence/PR-8-runtime-r2/head/report.json; /tmp/opencode/blind-evidence/PR-8-runtime-r2/base/report.json"},
+    {"id": "E2E-07", "covers_k": ["K7"], "kind": "new-behavior", "head": "PASS", "base": "FAIL", "artifact": "/tmp/opencode/blind-evidence/PR-8-runtime-r2/head/report.json; /tmp/opencode/blind-evidence/PR-8-runtime-r2/base/report.json"},
+    {"id": "E2E-08", "covers_k": ["K8"], "kind": "new-behavior", "head": "PASS", "base": "FAIL", "artifact": "/tmp/opencode/blind-evidence/PR-8-runtime-r2/head/report.json; /tmp/opencode/blind-evidence/PR-8-runtime-r2/base/report.json"},
+    {"id": "E2E-09", "covers_k": ["K5", "K6"], "kind": "new-behavior", "head": "PASS", "base": "FAIL", "artifact": "/tmp/opencode/blind-evidence/PR-8-runtime-r2/head/report.json; /tmp/opencode/blind-evidence/PR-8-runtime-r2/base/report.json"},
+    {"id": "E2E-10", "covers_k": ["K2"], "kind": "invariant", "head": "PASS", "base": "PASS", "artifact": "/tmp/opencode/blind-evidence/PR-8-runtime-r2/head/report.json; /tmp/opencode/blind-evidence/PR-8-runtime-r2/base/report.json"}
+  ],
+  "aspects": [
+    {"id": "input-numeric-bounds", "triggered": true, "evidence_type": "playwright-api", "artifact": "/tmp/opencode/blind-evidence/PR-8-runtime-r2/head/report.json"},
+    {"id": "interrupt-reload-back", "triggered": true, "evidence_type": "playwright-browser", "artifact": "/tmp/opencode/blind-evidence/PR-8-runtime-r2/head/report.json; /tmp/opencode/blind-evidence/PR-8-runtime-r2/base/report.json"},
+    {"id": "invariant", "triggered": true, "evidence_type": "playwright-api+browser", "artifact": "/tmp/opencode/blind-evidence/PR-8-runtime-r2/head/report.json; /tmp/opencode/blind-evidence/PR-8-runtime-r2/base/report.json"}
+  ],
+  "limits": [
+    "Chủ máy dừng cài đặt để bảo vệ disk (2026-12-11); lượt bị cắt giữa chừng, kết quả còn thiếu không dùng để kết luận",
+    "Typecheck head khong chay duoc truoc lenh dung khang cua chu may; khong co ket luan tu typecheck trong luot nay",
+    "Head/base da chay xong truoc lenh dung: head 10/10 PASS, base 3 invariant PASS va 7 new-behavior FAIL dung ky vong can-fail (base thieu chip overdue / bo qua overdue param); sau do dung lai, khong chay them test nao",
+    "Playwright 1.65.2 da cai vao evidence dir truoc lenh dung (browser chromium-1255 da co san); dua tren lenh khang khong cai/build them sau do",
+    "Ca hai instance da stop bang serve.py stop, worktree isolated da bi xoa"
+  ]
+}

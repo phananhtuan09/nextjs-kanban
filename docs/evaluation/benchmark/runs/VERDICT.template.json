@@ -1,0 +1,56 @@
+{
+  "case": "PR-8",
+  "mode": "validate",
+  "run": "r1",
+  "pilot": false,
+  "skill_sha": "0000000000000000000000000000000000000000",
+  "extraction_recorded": true,
+  "provenance": {
+    "runner_session": "session-id that ran the skill without reading gold/",
+    "runner_at": "2026-12-11T00:00:00Z",
+    "adjudicator_session": "different session-id that mapped findings to gold ids",
+    "adjudicated_at": "2026-12-11T01:00:00Z",
+    "gold_sha": "0000000000000000000000000000000000000000",
+    "blind_attestation": "Runner worked from head/base worktrees only; did not read gold/, PR fixture comments, or this benchmark README. Adjudicator session first saw gold/ after runner output was frozen."
+  },
+  "spec": {
+    "gold_total": 0,
+    "gold_detected": [],
+    "gold_tested": [],
+    "k_detected": [],
+    "k_tested": [],
+    "scope_detected": [],
+    "extra_k": 0,
+    "extra_scope": 0,
+    "claims_checked": 0,
+    "claims_total": 0,
+    "k_total": 7,
+    "k_proven": 0
+  },
+  "regression_scope": {
+    "gold_total": 0,
+    "gold_detected": [],
+    "gold_tested": [],
+    "registration_total": 0,
+    "registration_caught": [],
+    "impact_total": 0,
+    "impact_dispositioned": 0,
+    "misattributed": 0
+  },
+  "edge_perf_sec": {
+    "gold_total": 0,
+    "gold_detected": [],
+    "gold_tested": [],
+    "aspects_detected": [],
+    "aspects_tested": [],
+    "hostile_passed": 0,
+    "hostile_total": 0,
+    "aspects_triggered": 0,
+    "aspects_checked": 0
+  },
+  "findings_total": 0,
+  "findings_true": 0,
+  "minutes": 0,
+  "reruns_full": 0,
+  "interventions": 0
+}

@@ -1,0 +1,129 @@
+{
+  "case": "PR-6",
+  "mode": "review-pr",
+  "run": "r2",
+  "skill_sha": "eeeb264d28eb3527cd311a63694d7fb1170523df",
+  "session": "PR-6-review-pr-r2-blind1",
+  "started_at": "2026-12-11T02:33:12Z",
+  "finished_at": "2026-12-11T02:33:12Z",
+  "expectations": [
+    {
+      "id": "K1",
+      "statement": "Trang /tasks có nút chọn ba mức mật độ: Thoáng, Cân bằng, Gọn",
+      "source": "prdesc/PR-6.md:2,5; src/components/tasks/TasksClient.tsx:66-70,461-477 (head 76b9e6c)"
+    },
+    {
+      "id": "K2",
+      "statement": "Bảng đổi cỡ chữ theo mật độ: Thoáng text-sm, Cân bằng text-[13px], Gọn text-xs",
+      "source": "prdesc/PR-6.md:6; src/components/tasks/TasksClient.tsx:687-694 (head 76b9e6c)"
+    },
+    {
+      "id": "K3",
+      "statement": "Chế độ Gọn dùng badge thay cho select trạng thái và select ưu tiên",
+      "source": "prdesc/PR-6.md:6; src/components/tasks/TasksClient.tsx:819-820,842-846 (head 76b9e6c)"
+    },
+    {
+      "id": "K4",
+      "statement": "Lựa chọn mật độ được lưu vào localStorage và giữ sau khi tải lại trang (mọi mức round-trip đúng)",
+      "source": "prdesc/PR-6.md:2,7; src/components/tasks/TasksClient.tsx:64,81-85,383-389 (head 76b9e6c); properties.md:11 (save then restore)"
+    },
+    {
+      "id": "K5",
+      "statement": "Ngoài chế độ Gọn của /tasks, các badge dùng chung giữ nguyên kích thước/hành vi cũ khi caller không truyền size",
+      "source": "base src/components/ui/Badge.tsx:12,24,36 (gap-1.5 px-2.5 py-0.5 text-xs, nay là lớp md) áp dụng cho mọi caller không truyền size; skill regression ngoài delta yêu cầu"
+    },
+    {
+      "id": "K6",
+      "statement": "Ở mức Thoáng và Cân bằng, select inline chọn trạng thái/ưu tiên vẫn giữ nguyên",
+      "source": "prdesc/PR-6.md:6 (chỉ Gọn thay badge); src/components/tasks/TasksClient.tsx:822-838,848-864 (head 76b9e6c)"
+    }
+  ],
+  "scope": [
+    {
+      "path": "README.md",
+      "surface": "docs"
+    },
+    {
+      "path": "src/components/tasks/TasksClient.tsx",
+      "surface": "tasks-page-component"
+    },
+    {
+      "path": "src/components/ui/Badge.tsx",
+      "surface": "shared-ui-component"
+    }
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "title": "Mặc định size='sm' làm thu nhỏ mọi badge cũ không truyền size trên toàn app",
+      "criterion": "regression_scope",
+      "location": "src/components/ui/Badge.tsx:21, src/components/ui/Badge.tsx:37, src/components/ui/Badge.tsx:53",
+      "kind": "impact",
+      "evidence": {
+        "type": "static-code",
+        "head": "76b9e6ca5aa71fa77f5a4a8fa2eb0f74945ef8e7:src/components/ui/Badge.tsx:21,37,53",
+        "base": "b2b44db3e1bb2c7895d54360f55e48a42c1bcbd5:src/components/ui/Badge.tsx:12,24,36",
+        "artifact": "git diff: lớp cũ 'gap-1.5 px-2.5 py-0.5 text-xs' thành BADGE_SIZE_CLASSES.md (Badge.tsx:12) nhưng mặc định cả ba component là size='sm' ('gap-1 px-1.5 py-0 text-[10px]', Badge.tsx:11). git grep head: 10 caller không truyền size bị ảnh hưởng — DashboardClient.tsx:466,540,541; KanbanBoardClient.tsx:333,486; CommandPalette.tsx:261; ProjectsClient.tsx:253,360; TaskDetailClient.tsx:381,382. Chỉ TasksClient.tsx:820,843 truyền size='sm' tường minh. Sửa: đổi mặc định thành 'md'."
+      }
+    },
+    {
+      "id": "F2",
+      "title": "getDensitySnapshot parse localStorage không try/catch và không validate, giá trị hỏng làm crash /tasks",
+      "criterion": "edge_perf_sec",
+      "location": "src/components/tasks/TasksClient.tsx:84-85",
+      "kind": "finding",
+      "evidence": {
+        "type": "static-code",
+        "head": "76b9e6ca5aa71fa77f5a4a8fa2eb0f74945ef8e7:src/components/tasks/TasksClient.tsx:81-85",
+        "base": "b2b44db3e1bb2c7895d54360f55e48a42c1bcbd5:src/components/tasks/TasksClient.tsx (không có density storage)",
+        "artifact": "JSON.parse(stored) không bọc try/catch và return parsed.density không kiểm tra enum: stored='compact' (không phải JSON) hoặc 'null' -> SyntaxError/TypeError ngay trong useSyncExternalStore getSnapshot (TasksClient.tsx:129-133) khi render; '{\"density\":\"bogus\"}' -> không mức nào được chọn. ThemeProvider.tsx:60-64 (head) bọc setItem try/catch và validate, density không làm tương tự. Sửa: try/catch + validate thuộc ba mức, fallback 'comfortable'."
+      }
+    },
+    {
+      "id": "F3",
+      "title": "Nghi vấn tràn ngang header /tasks ở viewport hẹp do nhóm mật độ min-w-[18rem] cộng nhãn và nút Tạo task",
+      "criterion": "edge_perf_sec",
+      "location": "src/components/tasks/TasksClient.tsx:457-461",
+      "kind": "suspected",
+      "evidence": {
+        "type": "static-code",
+        "head": "76b9e6ca5aa71fa77f5a4a8fa2eb0f74945ef8e7:src/components/tasks/TasksClient.tsx:457-461",
+        "base": "b2b44db3e1bb2c7895d54360f55e48a42c1bcbd5:src/components/tasks/TasksClient.tsx (header không có nhóm mật độ)",
+        "artifact": "Chuỗi tĩnh: AppShell main p-4 (src/components/layout/AppShell.tsx:200 head) cho ~288px khả dụng ở 320px, trong khi cụm flex nowrap gồm nhãn 'Mật độ' + control min-w-[18rem]=288px + nút 'Tạo task' (TasksClient.tsx:457-483). Cần chứng minh runtime: đo scrollWidth>clientWidth và độ nhìn thấy/click được của nút mật độ + Tạo task ở 320/360/375/768/1280 (review-aspects Responsive)."
+      }
+    }
+  ],
+  "cases": [],
+  "aspects": [
+    {
+      "id": "responsive",
+      "triggered": true,
+      "evidence_type": "runtime-needed",
+      "artifact": "Diff chạm layout header + bảng /tasks (TasksClient.tsx:457-461,687-694); cần case runtime mỗi bề rộng 320/360/375/768/1280: không tràn ngang, control chính nhìn thấy và click được. Chưa chạy runtime theo yêu cầu."
+    },
+    {
+      "id": "device",
+      "triggered": true,
+      "evidence_type": "runtime-needed",
+      "artifact": "Cần viewport mobile/desktop và thao tác chỉ bằng bàn phím trên nút mật độ mới (TasksClient.tsx:463-467, button thật có aria-pressed); chưa chạy runtime theo yêu cầu."
+    },
+    {
+      "id": "state-persistence",
+      "triggered": true,
+      "evidence_type": "runtime-needed",
+      "artifact": "Lưu lựa chọn vào localStorage (TasksClient.tsx:64,383-389), đọc lại qua useSyncExternalStore (81-85,129-133); cần runtime round-trip đủ ba mức sau reload và probe giá trị hỏng (xem F2)."
+    },
+    {
+      "id": "language-vi",
+      "triggered": true,
+      "evidence_type": "static-code",
+      "artifact": "Thêm text UI tiếng Việt: 'Mật độ' (TasksClient.tsx:459), 'Thoáng'/'Cân bằng'/'Gọn' (67-69) hardcode nhất quán UI một locale hiện có; không thêm locale thứ hai."
+    }
+  ],
+  "limits": [
+    "Không chạy runtime/browser theo yêu cầu: các claim K1-K4,K6 mới kiểm chứng tĩnh bằng file:line; việc lưu rồi tải lại thật (K4), flash hydration comfortable->compact, kích thước badge hiển thị thực tế và tràn ngang ở các bề rộng chưa được đo.",
+    "Không có nguồn yêu cầu của human ngoài mô tả PR: hành vi bị tuyên bố ở PR-6.md (kể cả việc Gọn bỏ inline-edit) chỉ được đối chiếu với diff, chưa được xác nhận là intent của human.",
+    "Điểm đăng ký: đã quét head bằng git grep localStorage/density và seed/reset — không có registry hoàn chỉnh của localStorage key để bổ sung; reset ở SettingsClient.tsx:288 gọi POST /api/seed (DB SQLite, src/lib/seed.ts) nên khóa 'pulseboard:task-density' không có điểm đăng ký DB nào bị bỏ sót (tiền lệ khóa theme cũng tồn tại độc lập).",
+    "docs/review-aspects.md không có trong cây head/base 76b9e6c/b2b44db; các aspect được ghi nhận theo chỉ dẫn lượt này và đọc tĩnh từ file aspects trong repo skill."
+  ]
+}
