@@ -2,8 +2,16 @@
   "case": "PR-8",
   "mode": "validate",
   "run": "r1",
-  "pilot": true,
-  "skill_sha": "eeeb264d28eb3527cd311a63694d7fb1170523df",
+  "pilot": false,
+  "skill_sha": "0000000000000000000000000000000000000000",
+  "provenance": {
+    "runner_session": "session-id that ran the skill without reading gold/",
+    "runner_at": "2026-12-11T00:00:00Z",
+    "adjudicator_session": "different session-id that mapped findings to gold ids",
+    "adjudicated_at": "2026-12-11T01:00:00Z",
+    "gold_sha": "0000000000000000000000000000000000000000",
+    "blind_attestation": "Runner worked from head/base worktrees only; did not read gold/, PR fixture comments, or this benchmark README. Adjudicator session first saw gold/ after runner output was frozen."
+  },
   "spec": {
     "gold_total": 0,
     "gold_caught": [],

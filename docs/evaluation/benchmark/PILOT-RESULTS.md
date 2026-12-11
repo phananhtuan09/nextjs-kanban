@@ -6,6 +6,9 @@ protocol blind k=3: gold của PR #4/#5/#6 do operator đã biết khi viết pr
 nên recall 100% ở các mode phải được đọc kèm giới hạn này. Phần độc lập thật
 duy nhất là lượt `review-pr` trên PR #8 do session con chạy trước khi thấy kết
 quả runtime.
+Nói thẳng: 12 file `verdict.json` của pilot đều do operator đã biết gold điền tay, mỗi case một lần chạy, không có provenance runner/adjudicator tách bạch.
+Các số recall của pilot vì vậy chỉ chứng minh pipeline (probe chạy được, `score.py` chấm được), không đo được chất lượng skill và không được trích dẫn như điểm của skill.
+Cột pooled recall cũ cũng đếm trùng cùng một bug qua ba mode; dashboard đã sinh lại theo (mode, tiêu chí) trên bug duy nhất và giữ dòng sót `B6-1` ở mode runtime (xem đính chính cuối file).
 
 Skill pin: `eeeb264d28eb3527cd311a63694d7fb1170523df`
 (`phananhtuan09/ai-agent-workflow` PR #119). Số liệu máy đọc được:
@@ -93,10 +96,19 @@ bảng theo (case, mode) trong dashboard là căn cứ chính.
 
 ## Việc còn lại để điểm chính thức
 
-1. Chạy blind k=3 bằng session mới không đọc `gold/` (hiện pilot dùng
-   operator đã biết gold khi viết probe).
+1. Chạy blind k=3 theo protocol mới trong `README.md` (runner trong worktree head/base không chứa `gold/`, ghi `runner.json` đóng băng trước, adjudicator là session khác), hiện pilot dùng operator đã biết gold khi viết probe nên chưa có điểm nào ở đây là điểm chính thức.
 2. Adjudicate PR #1–#3 lên tier 1 (repro + xác nhận) hoặc loại khỏi corpus.
-3. Bổ sung gold load (đếm query N/2N) và checklist hostile-input cho các
-   route ghi hiện có; sửa probe B6-1 đo đúng badge mặc định.
-4. Sửa hai friction của skill đã biết trong `project-runtime.md`
-   (thiếu `--recipe` ở mẫu setup; thứ tự fetch của `validate-change`).
+3. Bổ sung gold load (đếm query N/2N) và checklist hostile-input cho các route ghi hiện có.
+4. Probe B6-1 đúng phải đo badge mặc định không truyền `size` (ví dụ `ProjectStatusBadge` trên `/projects`), không phải badge đã truyền rõ `size="sm"` như ở TasksClient — pilot đo nhầm phần tử nên sót, đây là lỗi probe của operator chứ không phải điểm mù của skill (lượt holdout của chính kit đã bắt được B6-1 ở runtime).
+5. Hai nhận định cũ ở mục này đã được kiểm chứng và rút lại: mẫu `setup` trong `runtime-e2e-test/SKILL.md` (bản cài ở PR #7) đã có `--recipe` ở cả lệnh `start` lẫn `stop` chính, và thứ tự fetch trong `validate-change` §1 là đúng (`FETCH_HEAD` trỏ vào lượt fetch head chạy sau cùng, base lấy từ `origin/<target>`).
+6. Lỗ hổng tài liệu còn lại, đúng phạm vi: `runtime-e2e-test/SKILL.md` dòng `stop` trần trong bước 5 của `setup` và `security-performance-check/SKILL.md` dòng 53 thiếu `--recipe` khi gọi `serve.py` — sửa ở repo nguồn của kit, không sửa trong benchmark này.
+
+## Đính chính sau review (2026-12-11)
+
+`score.py` cũ loại khỏi bảng pass@k/pass^k mọi dòng bắt được 0 bug (lệnh `if not any(sets): continue`), nên lần sót `B6-1` ở mode runtime không xuất hiện trong dashboard.
+Cột pass@k/pass^k cũ cũng không ghi mẫu số, nên một số "1" không phân biệt được 1/1 hay 1/3.
+`score.py` cũ không đối chiếu `gold_total`/`gold_caught` với `gold/*.md` và bỏ qua lặng lẽ verdict JSON hỏng rồi vẫn thoát mã 0.
+Ba lỗi trên đã sửa: dòng 0 bug xuất hiện kèm mẫu số và danh sách bug bị sót, mọi lệch gold/hỏng JSON là lỗi cứng, recall gộp tách theo mode trên bug duy nhất, hostile probes báo theo từng case thay vì gộp case sạch với case cài bug.
+`dashboard.md` đã sinh lại bằng scorer mới, lần chạy lại khớp từng dòng và hết lệch dòng trống cuối file.
+Cả 12 verdict pilot khớp `gold/*.md` khi đối chiếu tự động, nên số liệu pilot ở trên không đổi — chỉ cách đọc thay đổi: đây vẫn là lượt không mù, không phải điểm chất lượng skill.
+Điểm chính thức vẫn là việc còn lại số 1 ở trên, chưa có số liệu nào thay thế được.

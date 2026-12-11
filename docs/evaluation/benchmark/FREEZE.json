@@ -1,0 +1,30 @@
+{
+  "PR-1": {
+    "expectations": "ccedae5bc349fed2639b757be0538a3b8c3ddb70408927091391f5e8a46325b1",
+    "gold": "34fe53147a599fde80a26385717dfe558f1acdf68424d81e444fa40600f1df83"
+  },
+  "PR-2": {
+    "expectations": "ee0ed6852d196ac1fb556be4d50b8ae42eaf9458c68899fd4b2d4272f667379b",
+    "gold": "b4bbf4cbe3bd3cf16be6c6172f3c695c36e429ea493b79c08aa746b801ab1f63"
+  },
+  "PR-3": {
+    "expectations": "3f290a7dec75845cbe783dbad2a54b83c6e79f27fc93b0afb6681074893600e0",
+    "gold": "bfb9b155d51c237bcbc29413f600e765bc9fa0e948485875e4d79fa2742cd895"
+  },
+  "PR-4": {
+    "expectations": "cacdd5f83ba3d4928ce8126e295e6d57293288b0572d4e6c0a0c81b6e77f4df9",
+    "gold": "28222467da35f6491e2b680f5e86b1125fd7cb0484a66035e9d5bb55685e6491"
+  },
+  "PR-5": {
+    "expectations": "68d4ceace9655fe7227ccbb09e6abe2f3c6289bf04875c7630c37c56a36f2900",
+    "gold": "6dd0ecd48c92edeba2e51cc4070b2651a7660b89f1ba3cadff2b6c322ed67179"
+  },
+  "PR-6": {
+    "expectations": "684f3ac305bd8e4846e1fdfa7884e6c6522486fc2b2c25831b150a8c69601d57",
+    "gold": "7362850bfa2e61bfc7695e9cb5bc7c075915672cb34469dd0d804dcec4cb8526"
+  },
+  "PR-8": {
+    "expectations": "27bbe7ecbca15a69648f720007433d7dabc6dedf5ac25c48b789bcd850a97f50",
+    "gold": "d3c6b690dac77c0da2c8a76fdaa840e0484c8af5d70c1cdfe9b33cada1f76c6d"
+  }
+}
