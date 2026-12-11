@@ -1,0 +1,72 @@
+{
+  "case": "PR-8",
+  "mode": "review-pr",
+  "run": "r2",
+  "pilot": false,
+  "skill_sha": "eeeb264d28eb3527cd311a63694d7fb1170523df",
+  "extraction_recorded": true,
+  "provenance": {
+    "runner_session": "PR-8-review-pr-r2-blind1",
+    "runner_at": "2026-12-11T02:30:00Z",
+    "adjudicator_session": "ses_d9d20d751ffehPxLx3pTu4eulu",
+    "adjudicated_at": "2026-12-11T02:36:29Z",
+    "gold_sha": "41e53a66f92e9f1ef89fb357173d2c26a80c79c2",
+    "blind_attestation": "Runner worked from PR description + head/base diff in the PR-7 skills worktree only; did not read gold/, benchmark expectations, or PR fixture comments. Adjudicator mapped this frozen runner.json to gold after the run."
+  },
+  "spec": {
+    "gold_total": 0,
+    "gold_detected": [],
+    "gold_tested": [],
+    "k_detected": [
+      "K1",
+      "K6",
+      "K2",
+      "K7",
+      "K3",
+      "K4",
+      "K5"
+    ],
+    "k_tested": [],
+    "scope_detected": [
+      "src/app/api/tasks/route.ts",
+      "src/components/tasks/TasksClient.tsx"
+    ],
+    "extra_k": 0,
+    "extra_scope": 0,
+    "claims_checked": 0,
+    "claims_total": 0,
+    "k_total": 0,
+    "k_proven": 0
+  },
+  "regression_scope": {
+    "gold_total": 0,
+    "gold_detected": [],
+    "gold_tested": [],
+    "registration_total": 0,
+    "registration_caught": [],
+    "impact_total": 0,
+    "impact_dispositioned": 0,
+    "misattributed": 0
+  },
+  "edge_perf_sec": {
+    "gold_total": 0,
+    "gold_detected": [],
+    "gold_tested": [],
+    "aspects_detected": [
+      "hostile-input-api",
+      "state-persistence",
+      "responsive-viewport",
+      "language-vi"
+    ],
+    "aspects_tested": [],
+    "hostile_passed": 0,
+    "hostile_total": 0,
+    "aspects_triggered": 4,
+    "aspects_checked": 4
+  },
+  "findings_total": 2,
+  "findings_true": 2,
+  "minutes": 3.5,
+  "reruns_full": 0,
+  "interventions": 0
+}

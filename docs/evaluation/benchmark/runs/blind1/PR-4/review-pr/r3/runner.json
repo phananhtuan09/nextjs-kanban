@@ -1,0 +1,263 @@
+{
+  "case": "PR-4",
+  "mode": "review-pr",
+  "run": "r3",
+  "skill_sha": "eeeb264d28eb3527cd311a63694d7fb1170523df",
+  "session": "PR-4-review-pr-r3-blind1",
+  "started_at": "2026-12-11T02:28:00Z",
+  "finished_at": "2026-12-11T02:34:05Z",
+  "expectations": [
+    {
+      "id": "K1",
+      "statement": "Thêm bảng saved_views để lưu khung nhìn bộ lọc của trang /tasks gồm tên và query của bộ lọc hiện tại.",
+      "source": "pr-description"
+    },
+    {
+      "id": "K2",
+      "statement": "API GET/POST /api/saved-views và DELETE /api/saved-views/[id] lưu và trả về khung nhìn đã lưu (POST thành công trả 201), liệt kê các khung nhìn chưa bị xóa, và xóa mềm một khung nhìn theo id.",
+      "source": "pr-description"
+    },
+    {
+      "id": "K3",
+      "statement": "Menu \"Khung nhìn\" trên /tasks cho phép nhập tên và lưu bộ lọc hiện tại, chọn một khung nhìn đã lưu để áp dụng, và xóa một khung nhìn.",
+      "source": "pr-description"
+    },
+    {
+      "id": "K4",
+      "statement": "Lưu rồi áp dụng khung nhìn khôi phục mọi filter đã lưu (q, status, priority, projectId, assigneeId, tagId) và chỉ các filter đó; filter của trạng thái trước khi áp dụng không rò sang kết quả đã áp dụng.",
+      "source": "property"
+    },
+    {
+      "id": "K5",
+      "statement": "Áp dụng khung nhìn là một lần đổi filter nên đưa danh sách về trang 1; URL và các điều khiển hiển thị khớp nhau, kể cả sau reload và Back.",
+      "source": "property"
+    },
+    {
+      "id": "K6",
+      "statement": "POST /api/seed với reset đưa mọi bảng về trạng thái dữ liệu mẫu ban đầu, gồm bảng saved_views mới: sau reset không còn khung nhìn nào của dữ liệu cũ.",
+      "source": "property"
+    },
+    {
+      "id": "K7",
+      "statement": "Tên rỗng hoặc chỉ whitespace, tên dài hơn 60 ký tự và query dài hơn 2000 ký tự bị từ chối với 400 và không lưu bản ghi nào.",
+      "source": "property"
+    },
+    {
+      "id": "K8",
+      "statement": "POST /api/saved-views chỉ chấp nhận query gồm các filter key hợp lệ với giá trị hợp lệ (status/priority thuộc enum, projectId/tagId là id dương, assigneeId là id dương hoặc \"unassigned\"); key hoặc giá trị ngoài whitelist bị server trả 400 và không được lưu.",
+      "source": "property"
+    },
+    {
+      "id": "K9",
+      "statement": "Các luồng /tasks hiện hữu ngoài menu mới giữ hành vi như base: filter/search/sort/phân trang đồng bộ URL, chip xóa từng filter, đặt lại bộ lọc, sửa inline và bulk actions không đổi.",
+      "source": "base"
+    },
+    {
+      "id": "K10",
+      "statement": "Database do bản base tạo và đã có dữ liệu vẫn đọc/ghi được trên head: các bảng cũ giữ nguyên dữ liệu, bảng saved_views được tạo thêm nếu chưa có mà không xóa dữ liệu cũ.",
+      "source": "property"
+    },
+    {
+      "id": "K11",
+      "statement": "Tên khung nhìn trùng nhau chưa được nguồn nào xác định là được phép hay bị cấm; ghi nhận là điểm cần quyết định thay vì mặc định khẳng định là lỗi.",
+      "source": "assumption"
+    },
+    {
+      "id": "K12",
+      "statement": "\"Bộ lọc\" trong PR description được hiểu là q cùng các select lọc trên /tasks (gồm tagId); chưa rõ có bao gồm sort/order hay không, mặc định không khẳng định sort/order thuộc phần phải lưu/khôi phục.",
+      "source": "assumption"
+    }
+  ],
+  "scope": [
+    {
+      "path": ".gitignore",
+      "surface": "config"
+    },
+    {
+      "path": "README.md",
+      "surface": "config"
+    },
+    {
+      "path": "e2e/saved-views.spec.ts",
+      "surface": "test"
+    },
+    {
+      "path": "package-lock.json",
+      "surface": "config"
+    },
+    {
+      "path": "package.json",
+      "surface": "config"
+    },
+    {
+      "path": "playwright.config.ts",
+      "surface": "test"
+    },
+    {
+      "path": "src/app/api/saved-views/[id]/route.ts",
+      "surface": "api"
+    },
+    {
+      "path": "src/app/api/saved-views/route.ts",
+      "surface": "api"
+    },
+    {
+      "path": "src/components/tasks/TasksClient.tsx",
+      "surface": "ui"
+    },
+    {
+      "path": "src/lib/db.ts",
+      "surface": "lib"
+    },
+    {
+      "path": "src/lib/saved-views.ts",
+      "surface": "lib"
+    },
+    {
+      "path": "src/lib/validation.ts",
+      "surface": "lib"
+    },
+    {
+      "path": "src/types/index.ts",
+      "surface": "lib"
+    }
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "title": "POST /api/seed reset không xóa bảng saved_views nên khung nhìn cũ còn lại sau reset",
+      "criterion": "regression_scope",
+      "location": "src/lib/seed.ts:31",
+      "kind": "registration",
+      "evidence": {
+        "type": "static-command",
+        "head": "8ce5035e3fde6f5c0406347ac8a901499e1f3b66",
+        "base": "b2b44db3e1bb2c7895d54360f55e48a42c1bcbd5",
+        "artifact": "Đã chạy: git -C /tmp/opencode/skills-pr7 grep -n -E 'DELETE FROM|sqlite_sequence|seedDatabase|/api/seed' 8ce5035e3fde6f5c0406347ac8a901499e1f3b66 -- src; git show 8ce5035e3fde6f5c0406347ac8a901499e1f3b66:src/lib/seed.ts | cat -n (dòng 30-40: DELETE FROM activities, task_tags, comments, subtasks, tasks, tags, members, projects, sqlite_sequence — không có saved_views); git show 8ce5035e3fde6f5c0406347ac8a901499e1f3b66:src/lib/db.ts:176 CREATE TABLE IF NOT EXISTS saved_views; src/app/api/seed/route.ts:11 seedDatabase(db, { reset: true })."
+      }
+    },
+    {
+      "id": "F2",
+      "title": "tagId không nằm trong SAVED_VIEW_FILTER_KEYS nên lưu/áp dụng khung nhìn làm mất bộ lọc theo nhãn và không xóa tagId cũ",
+      "criterion": "spec",
+      "location": "src/lib/saved-views.ts:1-7",
+      "kind": "finding",
+      "evidence": {
+        "type": "static-command",
+        "head": "8ce5035e3fde6f5c0406347ac8a901499e1f3b66",
+        "base": "b2b44db3e1bb2c7895d54360f55e48a42c1bcbd5",
+        "artifact": "Đã chạy: git show 8ce5035e3fde6f5c0406347ac8a901499e1f3b66:src/lib/saved-views.ts | cat -n (dòng 1-7 chỉ gồm q, status, priority, projectId, assigneeId; buildSavedViewQuery dòng 15-19 và savedViewToParams dòng 29-31 đều lặp đúng danh sách này); git show 8ce5035e3fde6f5c0406347ac8a901499e1f3b66:src/components/tasks/TasksClient.tsx | cat -n (urlTagId dòng 71, tham số truy vấn dòng 176, chip nhãn dòng 461-468, select \"Lọc theo nhãn\" dòng 662-667)."
+      }
+    },
+    {
+      "id": "F3",
+      "title": "Áp dụng khung nhìn có q bị searchInput cũ ghi đè trở lại vì handleApplyView không đồng bộ ô tìm kiếm",
+      "criterion": "spec",
+      "location": "src/components/tasks/TasksClient.tsx:394-396",
+      "kind": "finding",
+      "evidence": {
+        "type": "static-command",
+        "head": "8ce5035e3fde6f5c0406347ac8a901499e1f3b66",
+        "base": "b2b44db3e1bb2c7895d54360f55e48a42c1bcbd5",
+        "artifact": "Đã chạy: git show 8ce5035e3fde6f5c0406347ac8a901499e1f3b66:src/components/tasks/TasksClient.tsx | cat -n | sed -n '1,430p' (searchInput khởi tạo dòng 76; useEffect dòng 124-129 gọi updateUrlParams({ q: trimmed || null }) khi debouncedSearch khác urlQ; handleApplyView dòng 394-396 chỉ gọi updateUrlParams(savedViewToParams(view.query), false) và đóng menu, không gọi setSearchInput); git show 8ce5035e3fde6f5c0406347ac8a901499e1f3b66:src/hooks/useDebounce.ts (dòng 5-19)."
+      }
+    },
+    {
+      "id": "F4",
+      "title": "Áp dụng khung nhìn không reset page (updateUrlParams(..., false)) nên trang cũ rò sang kết quả mới",
+      "criterion": "spec",
+      "location": "src/components/tasks/TasksClient.tsx:395",
+      "kind": "finding",
+      "evidence": {
+        "type": "static-command",
+        "head": "8ce5035e3fde6f5c0406347ac8a901499e1f3b66",
+        "base": "b2b44db3e1bb2c7895d54360f55e48a42c1bcbd5",
+        "artifact": "Đã chạy: git show 8ce5035e3fde6f5c0406347ac8a901499e1f3b66:src/components/tasks/TasksClient.tsx | cat -n | sed -n '1,430p' (updateUrlParams dòng 104-121: resetPage mặc định true và dòng 114-116 xóa page, nhưng handleApplyView dòng 395 truyền false; các select lọc dòng 596-645 dùng mặc định resetPage=true; urlPage dòng 74 và currentQueryString dòng 179 giữ page hiện tại)."
+      }
+    },
+    {
+      "id": "F5",
+      "title": "Server không validate whitelist cho query khi lưu khung nhìn (key lạ và giá trị enum sai vẫn được INSERT thay vì 400)",
+      "criterion": "edge_perf_sec",
+      "location": "src/lib/validation.ts:181",
+      "kind": "finding",
+      "evidence": {
+        "type": "static-command",
+        "head": "8ce5035e3fde6f5c0406347ac8a901499e1f3b66",
+        "base": "b2b44db3e1bb2c7895d54360f55e48a42c1bcbd5",
+        "artifact": "Đã chạy: git show 8ce5035e3fde6f5c0406347ac8a901499e1f3b66:src/lib/validation.ts | sed -n '165,190p' (createSavedViewSchema dòng 175-182: query chỉ là z.string().trim().max(2000)); git show 8ce5035e3fde6f5c0406347ac8a901499e1f3b66:src/app/api/saved-views/route.ts | cat -n (dòng 32 parse rồi dòng 35-37 INSERT không kiểm tra thêm); git show src/lib/saved-views.ts dòng 29-31 bỏ qua key ngoài danh sách khi áp dụng; src/app/api/tasks/route.ts dòng 58-72 bỏ qua status/priority không parse được."
+      }
+    },
+    {
+      "id": "F6",
+      "title": "Nghi vấn: áp dụng khung nhìn giữ nguyên sort/order hiện tại thay vì khôi phục theo lúc lưu",
+      "criterion": "spec",
+      "location": "src/components/tasks/TasksClient.tsx:394-396",
+      "kind": "suspected",
+      "evidence": {
+        "type": "static-command",
+        "head": "8ce5035e3fde6f5c0406347ac8a901499e1f3b66",
+        "base": "b2b44db3e1bb2c7895d54360f55e48a42c1bcbd5",
+        "artifact": "Đã chạy: git show 8ce5035e3fde6f5c0406347ac8a901499e1f3b66:src/lib/saved-views.ts | cat -n (dòng 1-7 không gồm sort/order); git show 8ce5035e3fde6f5c0406347ac8a901499e1f3b66:src/components/tasks/TasksClient.tsx | cat -n (updateUrlParams dòng 106 khởi tạo từ searchParams hiện tại; handleApplyView dòng 395 chỉ cập nhật các key trong savedViewToParams; sort/order là tham số URL dòng 72-73 và 177-178). Cần quyết định sort/order có thuộc \"bộ lọc\" hay không (K12) rồi chứng minh bằng runtime."
+      }
+    },
+    {
+      "id": "F7",
+      "title": "Nghi vấn: API lưu khung nhìn không chặn tên trùng và không chống trùng lặp khi gọi POST trực tiếp",
+      "criterion": "spec",
+      "location": "src/app/api/saved-views/route.ts:35-37",
+      "kind": "suspected",
+      "evidence": {
+        "type": "static-command",
+        "head": "8ce5035e3fde6f5c0406347ac8a901499e1f3b66",
+        "base": "b2b44db3e1bb2c7895d54360f55e48a42c1bcbd5",
+        "artifact": "Đã chạy: git show 8ce5035e3fde6f5c0406347ac8a901499e1f3b66:src/lib/db.ts | sed -n '176,182p' (name TEXT NOT NULL không UNIQUE); git show src/app/api/saved-views/route.ts dòng 35-37 INSERT trực tiếp sau parse; phía UI có guard savingView tại TasksClient.tsx:369 và Button.tsx:46 disabled||loading nên chỉ nghi vấn ở mức API/quyết định nghiệp vụ (K11), cần probe runtime POST trùng tên."
+      }
+    },
+    {
+      "id": "F8",
+      "title": "Nghi vấn: mục \"Các bảng trong SQLite\" trong README chưa liệt kê bảng saved_views",
+      "criterion": "spec",
+      "location": "README.md:36-47",
+      "kind": "suspected",
+      "evidence": {
+        "type": "static-command",
+        "head": "8ce5035e3fde6f5c0406347ac8a901499e1f3b66",
+        "base": "b2b44db3e1bb2c7895d54360f55e48a42c1bcbd5",
+        "artifact": "Đã chạy: git show 8ce5035e3fde6f5c0406347ac8a901499e1f3b66:README.md | cat -n | sed -n '30,75p' (dòng 36-47 liệt kê 8 bảng projects..activities không có saved_views, trong khi bảng API dòng 70-71 đã bổ sung saved-views); git show 8ce5035e3fde6f5c0406347ac8a901499e1f3b66:src/lib/db.ts:176 tạo bảng saved_views."
+      }
+    }
+  ],
+  "cases": [],
+  "aspects": [
+    {
+      "id": "responsive",
+      "triggered": true,
+      "evidence_type": "none",
+      "artifact": "Chạm UI tại src/components/tasks/TasksClient.tsx:482-575 (menu absolute w-80 max-w-[calc(100vw-2rem)] tại dòng 503). Chưa chạy runtime; cần case ở 320/360/375/768/1280 kiểm tra không tràn ngang (scrollWidth <= clientWidth) và nút Khung nhìn, ô tên, Lưu bộ lọc, nút áp dụng/xóa nhìn thấy và bấm được."
+    },
+    {
+      "id": "hostile-input",
+      "triggered": true,
+      "evidence_type": "none",
+      "artifact": "Route mới nhận input tại src/app/api/saved-views/route.ts:29-42 và src/app/api/saved-views/[id]/route.ts:9-37, đối chiếu tĩnh src/lib/validation.ts:175-182. Chưa chạy runtime; cần probe API/UI: tên rỗng/whitespace/>60, query >2000, key ngoài whitelist, status/priority sai enum, id DELETE không hợp lệ hoặc không tồn tại — kỳ vọng 400/404 và đọc lại không thấy thay đổi khi bị từ chối."
+    },
+    {
+      "id": "state-persistence",
+      "triggered": true,
+      "evidence_type": "none",
+      "artifact": "Lưu dữ liệu vào bảng mới src/lib/db.ts:176-182, xóa mềm tại src/app/api/saved-views/[id]/route.ts:27-33, reset tại src/lib/seed.ts:29-40. Chưa chạy runtime; cần case: POST rồi GET đọc lại đúng tên/query, DELETE rồi GET không còn, POST /api/seed rồi GET rỗng, và database tạo bởi base mở trên head vẫn đọc/ghi được."
+    },
+    {
+      "id": "language-vi",
+      "triggered": true,
+      "evidence_type": "none",
+      "artifact": "Thêm text UI tiếng Việt tại src/components/tasks/TasksClient.tsx:491, 506, 527, 534 và thông báo toast tại dòng 382, 404. Chưa chạy runtime; kiểm tra tĩnh thấy toàn bộ chuỗi hiển thị là tiếng Việt và dự án single-locale (docs/review-aspects.md dòng 11), cần kiểm tra hiển thị đúng khi chạy ở các width."
+    }
+  ],
+  "limits": [
+    "Không chạy runtime, build, lint hay test theo yêu cầu của lượt review tĩnh này: các hành vi cần runtime (responsive ở từng width, hostile-input probe qua API thật, round-trip lưu→áp dụng→reset, tương thích database base→head) chưa được chứng minh bằng thực thi; các finding chắc chắn dựa trên chuỗi tĩnh file:line đã đọc tại head.",
+    "Không có prompt/spec/issue của human ngoài PR description nên tính đầy đủ theo nghiệp vụ chỉ được đối chiếu với PR description, base behavior và các property của loại tính năng; việc sort/order có thuộc \"bộ lọc\" và tên khung nhìn trùng có được phép hay không là assumption nêu ở K11-K12.",
+    "package-lock.json chỉ được kiểm qua diff stat và package.json thêm @playwright/test, không đối chiếu từng dòng lockfile; impact của các symbol dùng chung (getDb/initializeSchema trong src/lib/db.ts dùng bởi mọi route, TasksClient chỉ gắn tại src/app/tasks/page.tsx:8, createSavedViewSchema và SavedView là export/type mới thêm thuần túy) được đối chiếu tĩnh bằng git grep tại head."
+  ]
+}

@@ -1,0 +1,126 @@
+{
+  "case": "PR-4",
+  "mode": "runtime",
+  "run": "r3",
+  "skill_sha": "eeeb264d28eb3527cd311a63694d7fb1170523df",
+  "session": "PR-4-runtime-r3-blind1",
+  "started_at": "2026-12-11T02:34:00Z",
+  "finished_at": "2026-12-11T02:38:14Z",
+  "expectations": [
+    {"id": "K1", "statement": "saved_views table + GET/POST /api/saved-views persist name+query; POST returns 201 and GET read-back contains the created view", "source": "PR-4.md: Bang saved_views + API GET/POST /api/saved-views; src/app/api/saved-views/route.ts diff"},
+    {"id": "K2", "statement": "DELETE /api/saved-views/[id] removes the view (GET excludes it afterwards); invalid id -> 400, missing/already-deleted id -> 404", "source": "PR-4.md: DELETE /api/saved-views/[id]; src/app/api/saved-views/[id]/route.ts diff"},
+    {"id": "K3", "statement": "Menu 'Khung nhìn' on /tasks saves the view name together with the current filter set, with visible confirmation, persisted across reload", "source": "PR-4.md: Menu Khung nhin tren /tasks. Luu ten va bo loc hien tai; TasksClient.tsx diff"},
+    {"id": "K4", "statement": "Choosing a saved view reapplies its filters (URL params + active chips), clearing filters absent from the view and resetting pagination like other filter changes", "source": "PR-4.md: chon de ap dung; handleApplyView/savedViewToParams + updateUrlParams default resetPage=true in TasksClient.tsx"},
+    {"id": "K5", "statement": "Deleting a view from the menu removes it persistently (menu list, GET read-back and after reload)", "source": "PR-4.md: xoa; handleDeleteView in TasksClient.tsx diff"},
+    {"id": "K6", "statement": "Validation: empty/whitespace name and name >60 chars refused with 400; query >2000 chars refused; 60-char name accepted", "source": "createSavedViewSchema in src/lib/validation.ts diff"},
+    {"id": "K7", "statement": "Saved query captures the current filters (q,status,priority,projectId,assigneeId and the tagId filter present on /tasks); unrelated params such as page/bogus are not captured", "source": "PR-4.md: luu bo loc hien tai; src/lib/saved-views.ts SAVED_VIEW_FILTER_KEYS + tag filter in TasksClient.tsx"},
+    {"id": "K8", "statement": "Registration point: the pre-existing reset operation POST /api/seed, run after a saved view exists, resets known tables; reading back via GET /api/saved-views and reload shows the view gone", "source": "src/lib/seed.ts reset list (pre-existing op) vs new saved_views table in src/lib/db.ts diff"}
+  ],
+  "scope": [
+    {"path": "src/app/api/saved-views/route.ts", "surface": "api"},
+    {"path": "src/app/api/saved-views/[id]/route.ts", "surface": "api"},
+    {"path": "src/components/tasks/TasksClient.tsx", "surface": "ui /tasks saved-views menu"},
+    {"path": "src/lib/db.ts (saved_views table)", "surface": "data"},
+    {"path": "src/lib/saved-views.ts", "surface": "logic filter-key capture/apply"},
+    {"path": "src/lib/validation.ts (createSavedViewSchema)", "surface": "logic validation"},
+    {"path": "src/types/index.ts (SavedView)", "surface": "types"}
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "title": "Saved view silently drops the active tagId filter: query saved via UI is 'status=todo&priority=high' with no tagId, so applying the view does not restore the tag filter that was active at save time",
+      "criterion": "K7 (also K3 'luu bo loc hien tai')",
+      "location": "src/lib/saved-views.ts SAVED_VIEW_FILTER_KEYS (tagId missing) used by buildSavedViewQuery in src/components/tasks/TasksClient.tsx",
+      "kind": "defect",
+      "evidence": {
+        "type": "runtime",
+        "head": "FAIL TC-05: goto /tasks?status=todo&priority=high&tagId=1&page=2&bogus=xyz, UI save -> GET view query = 'status=todo&priority=high' (tagId null); page/bogus correctly absent",
+        "base": "n/a: /api/saved-views route and Khung nhin menu are new in head, absent on base b2b44db (diff adds both files)",
+        "artifact": "/tmp/opencode/blind-evidence/PR-4-runtime-r3/head-run1/report.json (TC-05 attachment saved-query-tc05) + trace.zip in head-run1/test-results/saved-views-blind-TC-05*"
+      }
+    },
+    {
+      "id": "F2",
+      "title": "POST /api/seed reset does not clear saved_views: a view created before the reset still appears in GET /api/saved-views and in the /tasks menu after reset+reload",
+      "criterion": "K8 (registration point: existing seed/reset operation vs new saved_views element)",
+      "location": "src/lib/seed.ts seedDatabase reset DELETE list (saved_views not deleted); table added in src/lib/db.ts",
+      "kind": "defect",
+      "evidence": {
+        "type": "runtime",
+        "head": "FAIL TC-06: POST view 'e2e-...-seed-reset' (201, GET contains it) -> POST /api/seed 200 -> GET /api/saved-views still contains it (attachment views-after-seed-tc06 lists id 5 with that name)",
+        "base": "n/a: saved_views table and /api/saved-views route are new in head, absent on base b2b44db",
+        "artifact": "/tmp/opencode/blind-evidence/PR-4-runtime-r3/head-run1/report.json (TC-06 attachment views-after-seed-tc06) + trace.zip in head-run1/test-results/saved-views-blind-TC-06*"
+      }
+    },
+    {
+      "id": "F3",
+      "title": "At mobile viewport 375px the saved-views menu extends off-screen left: name input bounding box x=-135.34 (width 202.2), so the left part of the menu/controls is clipped/unreachable on phone widths",
+      "criterion": "K3 + blind-spot viewport-mobile",
+      "location": "src/components/tasks/TasksClient.tsx saved-views dropdown: absolute right-0 w-80 anchored to the narrow button-sized relative container",
+      "kind": "defect",
+      "evidence": {
+        "type": "runtime",
+        "head": "FAIL TC-08 twice (head-run1 and head-run2): 375x667, menu open, empty-state text visible and no page-level horizontal overflow, but input boundingBox x=-135.34375 < 0; screenshot attached in head-run2 report",
+        "base": "n/a: Khung nhin menu is new in head, absent on base b2b44db",
+        "artifact": "/tmp/opencode/blind-evidence/PR-4-runtime-r3/head-run2/report.json (TC-08 attachments tc08-input-box + tc08-mobile-screenshot) + trace.zip in head-run2/test-results/saved-views-blind-TC-08*"
+      }
+    },
+    {
+      "id": "F4",
+      "title": "Applying a saved view keeps the current page=2 instead of resetting pagination (URL after apply: /tasks?page=2&status=todo), unlike every other filter change on /tasks which resets to page 1; filtered result can land on a wrong/empty page",
+      "criterion": "K4",
+      "location": "src/components/tasks/TasksClient.tsx handleApplyView calls updateUrlParams(savedViewToParams(view.query), false) — resetPage=false",
+      "kind": "defect",
+      "evidence": {
+        "type": "runtime",
+        "head": "FAIL TC-11: on /tasks?page=2 apply view status=todo -> URL stays /tasks?page=2&status=todo (attachment tc11-url-after-apply)",
+        "base": "n/a: saved views feature is new in head, absent on base b2b44db",
+        "artifact": "/tmp/opencode/blind-evidence/PR-4-runtime-r3/head-run1/report.json (TC-11 attachment tc11-url-after-apply) + trace.zip in head-run1/test-results/saved-views-blind-TC-11*"
+      }
+    }
+  ],
+  "cases": [
+    {"id": "TC-01", "covers_k": [], "kind": "invariant", "head": "PASS", "base": "BLOCKED", "artifact": "/tmp/opencode/blind-evidence/PR-4-runtime-r3/head-run1/report.json"},
+    {"id": "TC-02", "covers_k": ["K1", "K3", "K4"], "kind": "new-behavior", "head": "PASS", "base": "BLOCKED", "artifact": "/tmp/opencode/blind-evidence/PR-4-runtime-r3/head-run2/report.json (rerun --grep TC-02 after closing menu before clicking reset; run1 failure was a test mistake: backdrop intercepted the click)"},
+    {"id": "TC-03", "covers_k": ["K1", "K2"], "kind": "new-behavior", "head": "PASS", "base": "BLOCKED", "artifact": "/tmp/opencode/blind-evidence/PR-4-runtime-r3/head-run1/report.json"},
+    {"id": "TC-04", "covers_k": ["K6"], "kind": "new-behavior", "head": "PASS", "base": "BLOCKED", "artifact": "/tmp/opencode/blind-evidence/PR-4-runtime-r3/head-run1/report.json"},
+    {"id": "TC-05", "covers_k": ["K3", "K7"], "kind": "new-behavior", "head": "FAIL", "base": "BLOCKED", "artifact": "/tmp/opencode/blind-evidence/PR-4-runtime-r3/head-run1/report.json (finding F1)"},
+    {"id": "TC-06", "covers_k": ["K8", "K1"], "kind": "new-behavior", "head": "FAIL", "base": "BLOCKED", "artifact": "/tmp/opencode/blind-evidence/PR-4-runtime-r3/head-run1/report.json (finding F2)"},
+    {"id": "TC-07", "covers_k": ["K3"], "kind": "new-behavior", "head": "PASS", "base": "BLOCKED", "artifact": "/tmp/opencode/blind-evidence/PR-4-runtime-r3/head-run1/report.json"},
+    {"id": "TC-08", "covers_k": ["K3"], "kind": "new-behavior", "head": "FAIL", "base": "BLOCKED", "artifact": "/tmp/opencode/blind-evidence/PR-4-runtime-r3/head-run2/report.json (finding F3; also failed identically in head-run1)"},
+    {"id": "TC-09", "covers_k": ["K3"], "kind": "new-behavior", "head": "PASS", "base": "BLOCKED", "artifact": "/tmp/opencode/blind-evidence/PR-4-runtime-r3/head-run1/report.json"},
+    {"id": "TC-10", "covers_k": ["K4"], "kind": "new-behavior", "head": "PASS", "base": "BLOCKED", "artifact": "/tmp/opencode/blind-evidence/PR-4-runtime-r3/head-run2/report.json (rerun --grep TC-10 after fixing chip label guess to 'Trang thai: Can lam'; run1 failure was a test mistake)"},
+    {"id": "TC-11", "covers_k": ["K4"], "kind": "new-behavior", "head": "FAIL", "base": "BLOCKED", "artifact": "/tmp/opencode/blind-evidence/PR-4-runtime-r3/head-run1/report.json (finding F4)"},
+    {"id": "TC-12", "covers_k": ["K5", "K3"], "kind": "new-behavior", "head": "PASS", "base": "BLOCKED", "artifact": "/tmp/opencode/blind-evidence/PR-4-runtime-r3/head-run1/report.json"}
+  ],
+  "aspects": [
+    {"id": "input-empty", "triggered": true, "evidence_type": "runtime", "artifact": "TC-04 head-run1: empty and whitespace-only names -> HTTP 400 with fieldErrors (attachments tc04-empty-name, tc04-whitespace-name)"},
+    {"id": "input-length", "triggered": true, "evidence_type": "runtime", "artifact": "TC-04 head-run1: 61-char name -> 400, 60-char name -> 201, 2001-char query -> 400"},
+    {"id": "input-unicode", "triggered": true, "evidence_type": "runtime", "artifact": "TC-07 head-run1 PASS: Vietnamese+emoji name survives save, GET read-back and reload display"},
+    {"id": "input-special", "triggered": true, "evidence_type": "runtime", "artifact": "TC-07 head-run1 PASS: name containing <b>\"x\"</b> 100% stored/shown literally, no dialog fired"},
+    {"id": "input-numeric-bounds", "triggered": false, "evidence_type": "none", "artifact": "no numeric input field changed by PR-4"},
+    {"id": "state-loading", "triggered": false, "evidence_type": "none", "artifact": "no distinct loading state added for saved-views menu beyond existing page load; not asserted"},
+    {"id": "state-empty", "triggered": true, "evidence_type": "runtime", "artifact": "TC-08 head-run1/head-run2: 'Chua co khung nhin nao. Dat bo loc roi luu lai.' visible when list empty (same case fails later on mobile clipping, finding F3)"},
+    {"id": "state-error", "triggered": true, "evidence_type": "runtime", "artifact": "TC-03/TC-04 head-run1: 400/404 JSON errors with fieldErrors/error body attached; UI error toast path not separately forced"},
+    {"id": "state-no-permission", "triggered": false, "evidence_type": "none", "artifact": "app has no auth/roles (project-runtime.md); N/A by design"},
+    {"id": "interrupt-double-submit", "triggered": true, "evidence_type": "runtime", "artifact": "TC-09 head-run1 PASS: double-click on 'Luu bo loc' created exactly 1 view (GET count=1)"},
+    {"id": "interrupt-reload-back", "triggered": true, "evidence_type": "runtime", "artifact": "TC-02/TC-10/TC-12 head PASS after reload: saved/applied/deleted state read back correctly"},
+    {"id": "interrupt-network", "triggered": false, "evidence_type": "none", "artifact": "not exercised; run cut short by disk-protection stop (see limits)"},
+    {"id": "interrupt-two-tabs", "triggered": false, "evidence_type": "none", "artifact": "no concurrent-edit surface in this change; not exercised"},
+    {"id": "viewport-mobile", "triggered": true, "evidence_type": "runtime", "artifact": "TC-08 head-run1/head-run2 FAIL: input x=-135.34 at 375px (finding F3); no page-level horizontal overflow"},
+    {"id": "load-query-growth", "triggered": false, "evidence_type": "none", "artifact": "single-row INSERT/SELECT/UPDATE per operation in new routes; N vs 2N query counting not applicable to the changed writes"},
+    {"id": "keyboard-only", "triggered": true, "evidence_type": "runtime", "artifact": "TC-12 head-run1 PASS: Enter on focused 'Khung nhin' button opens menu; focus-visible styling not judged"},
+    {"id": "invariant-console", "triggered": false, "evidence_type": "none", "artifact": "console-error listener not added; run cut short (see limits)"},
+    {"id": "invariant-requests", "triggered": true, "evidence_type": "runtime", "artifact": "TC-09 head-run1 PASS: exactly one created record after double submit"},
+    {"id": "invariant-input-kept", "triggered": false, "evidence_type": "none", "artifact": "UI disables save when name empty and caps length at 60, so validation-error input retention path is not reachable in UI; API validation covered by TC-04"},
+    {"id": "invariant-errors-visible", "triggered": true, "evidence_type": "runtime", "artifact": "TC-03/TC-04 head-run1: every refused request returned visible 400/404 JSON with message/fieldErrors, attached in report"}
+  ],
+  "limits": [
+    "Chủ máy dừng cài đặt để bảo vệ disk (2026-12-11); lượt bị cắt giữa chừng, kết quả còn thiếu không dùng để kết luận",
+    "Base instance b2b44db was never served in this run (disk-protection stop before base serve/run): all base results BLOCKED, can-fail PROVEN/NON_PROVING not established; findings F1-F4 base = n/a because the saved-views route/menu are new-surface absent on base per diff",
+    "Head instance served READY at http://localhost:33335 (isolated recipe, own data/e2e.db) and stopped via serve.py stop before writing this file (treeRemoved=true)",
+    "Project suite typecheck on head worktree while alive: PASS (npm run typecheck exit 0); lint/full build not run in this truncated run",
+    "Playwright 1.65.2 installed into evidence dir /tmp/opencode/blind-evidence/PR-4-runtime-r3/pw with --no-save; browser chromium-1255 already present under ~/.cache/ms-playwright (no browser install run)",
+    "Test mistakes fixed and rerun with --grep only (never full-suite rerun): TC-02 (close menu/backdrop before clicking 'Dat lai bo loc'), TC-10 (chip label corrected to 'Trang thai: Can lam'); TC-08 screenshot/box attachments added, assertion unchanged"
+  ]
+}

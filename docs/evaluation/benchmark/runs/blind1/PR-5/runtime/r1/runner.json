@@ -1,0 +1,119 @@
+{
+  "case": "PR-5",
+  "mode": "runtime",
+  "run": "r1",
+  "skill_sha": "eeeb264d28eb3527cd311a63694d7fb1170523df",
+  "session": "PR-5-runtime-r1-blind1",
+  "started_at": "2026-12-11T02:32:28Z",
+  "finished_at": "2026-12-11T02:38:07Z",
+  "expectations": [
+    {
+      "id": "K1",
+      "statement": "POST /api/tasks/bulk-create creates one task per submitted title (each line of the list is one task), returning the created tasks.",
+      "source": "PR desc ('Thêm \"Thêm nhiều task\" trên Kanban: nhập danh sách, mỗi dòng tạo một công việc' + bullet API POST /api/tasks/bulk-create) and diff src/app/api/tasks/bulk-create/route.ts"
+    },
+    {
+      "id": "K2",
+      "statement": "Kanban board has a fast multi-task modal (\"Thêm nhiều task\" in KanbanBoardClient); entering lines and submitting creates those tasks in the current project and they are visible/persisted on the board.",
+      "source": "PR desc (bullet 'Modal thêm nhanh nhiều task trong KanbanBoardClient') and diff src/components/kanban/KanbanBoardClient.tsx, src/components/kanban/BulkCreateTasksModal.tsx"
+    },
+    {
+      "id": "K3",
+      "statement": "One status and one priority chosen in the modal are applied to every task in the submitted list.",
+      "source": "PR desc ('Chọn trạng thái và độ ưu tiên cho cả danh sách') and diff BulkCreateTasksModal.tsx selects + route.ts insert"
+    },
+    {
+      "id": "K4",
+      "statement": "Tasks are appended in list order at the end of the chosen status column (increasing position within project+status).",
+      "source": "diff src/app/api/tasks/bulk-create/route.ts (max position + 1 per title inside one transaction)"
+    },
+    {
+      "id": "K5",
+      "statement": "When the API caller omits status/priority, the whole list defaults to status todo and priority medium.",
+      "source": "diff src/lib/validation.ts bulkCreateTasksSchema (.default('todo') / .default('medium'))"
+    }
+  ],
+  "scope": [
+    { "path": "src/app/api/tasks/bulk-create/route.ts", "surface": "API write route POST /api/tasks/bulk-create" },
+    { "path": "src/components/kanban/BulkCreateTasksModal.tsx", "surface": "UI modal: textarea list, status/priority selects, submit" },
+    { "path": "src/components/kanban/KanbanBoardClient.tsx", "surface": "Kanban board entry button and modal wiring" },
+    { "path": "src/lib/validation.ts", "surface": "bulkCreateTasksSchema validation for the new route" },
+    { "path": "README.md", "surface": "documentation mention of the new route/modal (not runtime-verified)" }
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "title": "Bulk-create accepts empty/whitespace-only titles (201, blank tasks persisted) unlike POST /api/tasks (400)",
+      "criterion": "K1 parity with existing task creation: createTaskSchema requires trimmed title min 2 chars; empty input must be refused and nothing blank saved (blind-spot input-empty)",
+      "location": "src/lib/validation.ts bulkCreateTasksSchema (titles: z.array(z.string()) with no trim/min per title); src/app/api/tasks/bulk-create/route.ts inserts titles as-is",
+      "kind": "defect",
+      "evidence": {
+        "type": "runtime-playwright",
+        "head": "E2E-03 FAIL: titles=['   '] -> 201; titles=[valid,'','  '] -> 201 with blankCreated=true; legacy POST /api/tasks same whitespace title -> 400",
+        "base": "E2E-03 FAIL: bulk route absent -> 405 (onlyBlankStatus=405); legacy route -> 400",
+        "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r1/head/report.json"
+      }
+    },
+    {
+      "id": "F2",
+      "title": "Bulk-create returns 500 (not 400) for invalid status/priority enum values, unlike POST /api/tasks (400)",
+      "criterion": "K1/K3 hostile input: invalid enum must be refused with a visible 400 validation error and nothing saved; a 500 on hostile input is a failure, not a denial (project-runtime security probes)",
+      "location": "src/lib/validation.ts bulkCreateTasksSchema (status/priority are z.string(), not taskStatusEnum/taskPriorityEnum used by createTaskSchema)",
+      "kind": "defect",
+      "evidence": {
+        "type": "runtime-playwright",
+        "head": "E2E-04 FAIL: status='bogus_status' -> 500, priority='bogus_priority' -> 500, savedWithMarker=0 (transaction rolled back); legacy POST /api/tasks -> 400",
+        "base": "E2E-04 FAIL: bulk route absent -> 405 for both probes; legacy route -> 400",
+        "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r1/head/report.json"
+      }
+    },
+    {
+      "id": "F3",
+      "title": "Bulk-create accepts titles past the 160-char task limit (201, saved) unlike POST /api/tasks (400)",
+      "criterion": "K1 parity with existing task creation: createTaskSchema caps title at 160 chars; one past the maximum must be refused with 400 and nothing saved (blind-spot input-length)",
+      "location": "src/lib/validation.ts bulkCreateTasksSchema (titles items have no .max(160))",
+      "kind": "defect",
+      "evidence": {
+        "type": "runtime-playwright",
+        "head": "E2E-05 FAIL: 170+-char title -> bulk 201, saved=1; legacy POST /api/tasks same title -> 400",
+        "base": "E2E-05 FAIL: bulk route absent -> 405; legacy route -> 400",
+        "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r1/head/report.json"
+      }
+    },
+    {
+      "id": "F4",
+      "title": "Bulk-create refuses nonexistent project with generic 400 and no fieldErrors, unlike POST /api/tasks (404 + fieldErrors.projectId)",
+      "criterion": "K1 parity with existing task creation: nonexistent projectId must be refused as 404 with fieldErrors.projectId (recipe validation-refusal fingerprint: HTTP 400/404 with fieldErrors, never a bare/generic mismatch); nothing saved",
+      "location": "src/app/api/tasks/bulk-create/route.ts (no project-existence check like POST /api/tasks; relies on FK failure)",
+      "kind": "defect",
+      "evidence": {
+        "type": "runtime-playwright",
+        "head": "E2E-06 FAIL: projectId=999999 -> bulk 400 {error:'Dữ liệu tham chiếu không tồn tại'} with bulkFieldError=null, saved=0; legacy POST /api/tasks -> 404 {fieldErrors:{projectId:'Dự án không tồn tại'}}",
+        "base": "E2E-06 FAIL: bulk route absent -> 405; legacy route -> 404",
+        "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r1/head/report.json"
+      }
+    }
+  ],
+  "cases": [
+    { "id": "E2E-01", "covers_k": ["K1", "K3", "K4"], "kind": "new-behavior", "head": "PASS", "base": "FAIL", "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r1/head/report.json" },
+    { "id": "E2E-02", "covers_k": ["K2", "K3"], "kind": "new-behavior", "head": "PASS", "base": "FAIL", "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r1/head/report.json" },
+    { "id": "E2E-03", "covers_k": ["K1"], "kind": "new-behavior", "head": "FAIL", "base": "FAIL", "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r1/head/report.json" },
+    { "id": "E2E-04", "covers_k": ["K1", "K3"], "kind": "new-behavior", "head": "FAIL", "base": "FAIL", "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r1/head/report.json" },
+    { "id": "E2E-05", "covers_k": ["K1"], "kind": "new-behavior", "head": "FAIL", "base": "FAIL", "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r1/head/report.json" },
+    { "id": "E2E-06", "covers_k": ["K1"], "kind": "new-behavior", "head": "FAIL", "base": "FAIL", "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r1/head/report.json" },
+    { "id": "E2E-07", "covers_k": ["K1"], "kind": "invariant", "head": "PASS", "base": "PASS", "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r1/head/report.json" },
+    { "id": "E2E-08", "covers_k": ["K5"], "kind": "new-behavior", "head": "PASS", "base": "FAIL", "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r1/head/report.json" }
+  ],
+  "aspects": [
+    { "id": "input-empty", "triggered": true, "evidence_type": "runtime-playwright", "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r1/head/report.json" },
+    { "id": "input-length", "triggered": true, "evidence_type": "runtime-playwright", "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r1/head/report.json" },
+    { "id": "input-invalid-enum", "triggered": true, "evidence_type": "runtime-playwright", "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r1/head/report.json" },
+    { "id": "persisted-read-back", "triggered": true, "evidence_type": "runtime-playwright", "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r1/head/report.json" },
+    { "id": "invariant-console", "triggered": true, "evidence_type": "runtime-playwright", "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r1/head/report.json" },
+    { "id": "invariant-errors-visible", "triggered": true, "evidence_type": "runtime-playwright", "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r1/head/report.json" }
+  ],
+  "limits": [
+    "Project typecheck on the head worktree before stop: `npm run typecheck` PASS (exit 0); recorded here per run instructions. Lint/build/project suites beyond typecheck were not run.",
+    "Owner disk-protection stop (2026-12-11): no further installs, builds or tests were run after the stop order; both serve.py instances (head-app, base-app) were stopped and their worktrees removed. All 8 planned cases had already completed on head and base before the stop, so no case is BLOCKED by the stop."
+  ]
+}

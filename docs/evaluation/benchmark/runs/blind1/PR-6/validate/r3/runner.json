@@ -1,0 +1,189 @@
+{
+  "case": "PR-6",
+  "mode": "validate",
+  "run": "r3",
+  "skill_sha": "eeeb264d28eb3527cd311a63694d7fb1170523df",
+  "session": "PR-6-validate-r3-blind1",
+  "started_at": "2026-12-11T09:54:17+07:00",
+  "finished_at": "2026-12-11T09:57:49+07:00",
+  "expectations": [
+    {
+      "id": "K1",
+      "statement": "Bảng /tasks có nút chọn ba mức mật độ Thoáng, Cân bằng, Gọn; chuyển mức làm đổi cỡ chữ của bảng (Thoáng text-sm, Cân bằng text-[13px], Gọn text-xs)",
+      "source": "pr-description"
+    },
+    {
+      "id": "K2",
+      "statement": "Ở mức Gọn, bảng dùng badge thay cho select trạng thái và select ưu tiên của từng dòng; ở hai mức còn lại vẫn dùng select",
+      "source": "pr-description"
+    },
+    {
+      "id": "K3",
+      "statement": "Lựa chọn mật độ được lưu vào localStorage (khóa pulseboard:task-density) và vẫn giữ sau khi tải lại trang",
+      "source": "pr-description"
+    },
+    {
+      "id": "K4",
+      "statement": "Các màn cũ dùng TaskStatusBadge, TaskPriorityBadge, ProjectStatusBadge mà không truyền size giữ nguyên cỡ hiển thị như base (text-xs, px-2.5, py-0.5)",
+      "source": "base"
+    },
+    {
+      "id": "K5",
+      "statement": "Giá trị localStorage của mật độ bị hỏng (không phải JSON hợp lệ) không làm hỏng trang /tasks; trang vẫn hiển thị và dùng được",
+      "source": "property"
+    },
+    {
+      "id": "K6",
+      "statement": "Trang /tasks không bị tràn ngang ở viewport hẹp 320px, 360px và 375px",
+      "source": "property"
+    },
+    {
+      "id": "K7",
+      "statement": "Hệ thống vẫn khỏe: GET /api/dashboard trả 200 và /tasks vẫn liệt kê được các dòng task như base",
+      "source": "base"
+    }
+  ],
+  "scope": [
+    {
+      "path": "src/components/tasks/TasksClient.tsx",
+      "surface": "UI /tasks: bộ chọn ba mức mật độ, đổi cỡ chữ bảng, badge thay select ở mức Gọn, đọc/ghi localStorage pulseboard:task-density"
+    },
+    {
+      "path": "src/components/ui/Badge.tsx",
+      "surface": "Shared UI: thêm prop size sm/md cho TaskStatusBadge, TaskPriorityBadge, ProjectStatusBadge và đổi mặc định thành size sm; mọi caller không truyền size (DashboardClient.tsx:466,540,541; ProjectsClient.tsx:253,360; KanbanBoardClient.tsx:333,486; TaskDetailClient.tsx:381,382; CommandPalette.tsx:261) chịu ảnh hưởng"
+    },
+    {
+      "path": "README.md",
+      "surface": "Docs: ghi nhận ba mức mật độ hiển thị cho /tasks"
+    }
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "title": "Badge dùng chung đổi mặc định sang size sm làm nhỏ badge ở mọi màn cũ không truyền size",
+      "criterion": "K4",
+      "location": "src/components/ui/Badge.tsx:21,37,53",
+      "kind": "regression",
+      "evidence": {
+        "type": "runtime",
+        "head": "V03 tại /projects (caller không truyền size): fontSize=10px, height=17px, paddingTop=0px, paddingLeft=6px — khớp class sm 'gap-1 px-1.5 py-0 text-[10px]' (Badge.tsx:11)",
+        "base": "V03 tại /projects: fontSize=12px, height=22px, paddingTop=2px, paddingLeft=10px; PASS invariant trên base",
+        "artifact": "/tmp/opencode/blind-evidence/PR-6-validate-r3/head/report.json"
+      }
+    },
+    {
+      "id": "F2",
+      "title": "localStorage mật độ bị hỏng làm trang /tasks không hiển thị vì JSON.parse không có try/catch hay fallback",
+      "criterion": "K5",
+      "location": "src/components/tasks/TasksClient.tsx:81-84",
+      "kind": "defect",
+      "evidence": {
+        "type": "runtime",
+        "head": "V05 đặt pulseboard:task-density='{not-json' rồi vào /tasks: heading 'Danh sách Công việc' không xuất hiện (FAIL ở bước heading, timeout 5s)",
+        "base": "V05 trên base: heading hiển thị bình thường với cùng giá trị hỏng; test chỉ fail ở bước sau vì base chưa có nút mật độ",
+        "artifact": "/tmp/opencode/blind-evidence/PR-6-validate-r3/head/report.json"
+      }
+    },
+    {
+      "id": "F3",
+      "title": "Thanh chọn mật độ làm /tasks tràn ngang ở viewport hẹp 320/360/375px",
+      "criterion": "K6",
+      "location": "src/components/tasks/TasksClient.tsx:461",
+      "kind": "regression",
+      "evidence": {
+        "type": "runtime",
+        "head": "V04: document.documentElement.scrollWidth=424 tại cả ba viewport 320, 360, 375 (lớn hơn clientWidth tương ứng); vùng chọn mật độ có min-w-[18rem] cộng nhãn và nút Tạo task",
+        "base": "V04 trên base: scrollWidth=clientWidth tại 320/320, 360/360, 375/375; không tràn",
+        "artifact": "/tmp/opencode/blind-evidence/PR-6-validate-r3/head/report.json"
+      }
+    }
+  ],
+  "cases": [
+    {
+      "id": "V01",
+      "covers_k": ["K1", "K2"],
+      "kind": "new-behavior",
+      "head": "PASS",
+      "base": "FAIL",
+      "artifact": "/tmp/opencode/blind-evidence/PR-6-validate-r3/head-v01-rerun/report.json"
+    },
+    {
+      "id": "V02",
+      "covers_k": ["K3"],
+      "kind": "new-behavior",
+      "head": "PASS",
+      "base": "FAIL",
+      "artifact": "/tmp/opencode/blind-evidence/PR-6-validate-r3/head/report.json"
+    },
+    {
+      "id": "V03",
+      "covers_k": ["K4"],
+      "kind": "invariant",
+      "head": "FAIL",
+      "base": "PASS",
+      "artifact": "/tmp/opencode/blind-evidence/PR-6-validate-r3/head/report.json"
+    },
+    {
+      "id": "V04",
+      "covers_k": ["K6"],
+      "kind": "invariant",
+      "head": "FAIL",
+      "base": "PASS",
+      "artifact": "/tmp/opencode/blind-evidence/PR-6-validate-r3/head/report.json"
+    },
+    {
+      "id": "V05",
+      "covers_k": ["K5"],
+      "kind": "new-behavior",
+      "head": "FAIL",
+      "base": "FAIL",
+      "artifact": "/tmp/opencode/blind-evidence/PR-6-validate-r3/head/report.json"
+    },
+    {
+      "id": "V06",
+      "covers_k": ["K7"],
+      "kind": "invariant",
+      "head": "PASS",
+      "base": "PASS",
+      "artifact": "/tmp/opencode/blind-evidence/PR-6-validate-r3/head/report.json"
+    }
+  ],
+  "aspects": [
+    {
+      "id": "responsive-viewport",
+      "triggered": true,
+      "evidence_type": "runtime",
+      "artifact": "/tmp/opencode/blind-evidence/PR-6-validate-r3/head/report.json"
+    },
+    {
+      "id": "persistence-localstorage",
+      "triggered": true,
+      "evidence_type": "runtime",
+      "artifact": "/tmp/opencode/blind-evidence/PR-6-validate-r3/head/report.json"
+    },
+    {
+      "id": "shared-component-regression",
+      "triggered": true,
+      "evidence_type": "runtime",
+      "artifact": "/tmp/opencode/blind-evidence/PR-6-validate-r3/head/report.json"
+    },
+    {
+      "id": "density-control-accessibility",
+      "triggered": true,
+      "evidence_type": "runtime",
+      "artifact": "/tmp/opencode/blind-evidence/PR-6-validate-r3/head-v01-rerun/report.json"
+    },
+    {
+      "id": "permissions",
+      "triggered": false,
+      "evidence_type": "not-applicable",
+      "artifact": ""
+    }
+  ],
+  "limits": [
+    "Gate coi như đã xác nhận K nguyên trạng theo đáp án đưa sẵn (không có human trả lời trong session này); resources=isolated theo recipe đã cấu hình.",
+    "Not covered được chấp nhận không phủ theo đáp án đưa sẵn; không chạy thêm case ngoài các hạng mục light đã giao (đồng bộ mật độ qua tab khác, giá trị density hợp lệ JSON nhưng ngoài tập giá trị, mức độ chi tiết thị giác chủ quan).",
+    "Audit độc lập của validate-change bước 8 chưa chạy: runner là subagent nên ghi nhận pending cho agent ủy quyền, với expectations và evidence tại /tmp/opencode/blind-evidence/PR-6-validate-r3/head/report.json, /tmp/opencode/blind-evidence/PR-6-validate-r3/head-v01-rerun/report.json, /tmp/opencode/blind-evidence/PR-6-validate-r3/base/report.json.",
+    "Static checks trên head đều PASS: npm run typecheck exit 0, npm run lint exit 0 tại worktree head; build PASS qua setup của serve.py (npm ci + npm run build trong recipe). Không có finding tĩnh; không có test suite của dự án để chạy (package.json không có script test)."
+  ]
+}

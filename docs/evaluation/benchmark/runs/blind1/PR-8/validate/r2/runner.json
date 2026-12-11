@@ -1,0 +1,190 @@
+{
+  "case": "PR-8",
+  "mode": "validate",
+  "run": "r2",
+  "skill_sha": "eeeb264d28eb3527cd311a63694d7fb1170523df",
+  "session": "PR-8-validate-r2-blind1",
+  "started_at": "2026-12-11T09:49:19+07:00",
+  "finished_at": "2026-12-11T09:52:16+07:00",
+  "expectations": [
+    {
+      "id": "K1",
+      "statement": "GET /api/tasks?overdue=1 chỉ trả task có due_date < hôm nay và chưa done; task due hôm nay, đã done hoặc không có due_date không khớp (ranh giới khớp isOverdue() src/lib/constants.ts:173 và số đếm overdueTasks dashboard src/app/api/dashboard/route.ts:41)",
+      "source": "pr-description"
+    },
+    {
+      "id": "K2",
+      "statement": "Không truyền overdue, hoặc giá trị khác 1 (abc/0/2), thì hành vi list như cũ, không lọc quá hạn",
+      "source": "pr-description"
+    },
+    {
+      "id": "K3",
+      "statement": "Trang /tasks có chip \"Quá hạn\" (aria-pressed) bật/tắt lọc, đồng bộ URL overdue=1",
+      "source": "pr-description"
+    },
+    {
+      "id": "K4",
+      "statement": "Reload trang /tasks?overdue=1 giữ trạng thái chip bật và danh sách đã lọc",
+      "source": "pr-description"
+    },
+    {
+      "id": "K5",
+      "statement": "Khi lọc đang bật, chip \"Quá hạn\" xuất hiện trong hàng active chips và xoá được để tắt lọc",
+      "source": "pr-description"
+    },
+    {
+      "id": "K6",
+      "statement": "Bật hoặc tắt lọc overdue đều trả page về 1",
+      "source": "pr-description"
+    },
+    {
+      "id": "K7",
+      "statement": "Lọc overdue kết hợp AND với các filter cũ (status, priority, ...) qua cơ chế conditions sẵn có",
+      "source": "pr-description"
+    },
+    {
+      "id": "K8",
+      "statement": "Không đổi schema DB, không thêm route ghi mới (diff chỉ 2 file: src/app/api/tasks/route.ts, src/components/tasks/TasksClient.tsx)",
+      "source": "pr-description"
+    }
+  ],
+  "scope": [
+    {
+      "path": "src/app/api/tasks/route.ts",
+      "surface": "GET /api/tasks?overdue=1 (đẩy điều kiện vào conditions, route.ts:38,107-115)"
+    },
+    {
+      "path": "src/components/tasks/TasksClient.tsx",
+      "surface": "/tasks chip Quá hạn aria-pressed + active chip + reset (TasksClient.tsx:65,151,395-400,522-538; resetAllFilters 337-340 xoá mọi param incl. overdue — điểm đăng ký R1)"
+    }
+  ],
+  "findings": [],
+  "cases": [
+    {
+      "id": "E2E-01",
+      "covers_k": ["K1"],
+      "kind": "new-behavior",
+      "head": "PASS",
+      "base": "FAIL (proven: base trả cả task due-today/done/no-due vì bỏ qua param)",
+      "artifact": "/tmp/opencode/blind-evidence/PR-8-validate-r2/head/summary.json; /tmp/opencode/blind-evidence/PR-8-validate-r2/base/summary.json"
+    },
+    {
+      "id": "E2E-02",
+      "covers_k": ["K2"],
+      "kind": "new-behavior",
+      "head": "PASS",
+      "base": "PASS (NON_PROVING ở tầng API: base bỏ qua mọi giá trị overdue; phần UI hostile được chứng minh ở E2E-09)",
+      "artifact": "/tmp/opencode/blind-evidence/PR-8-validate-r2/head/summary.json; /tmp/opencode/blind-evidence/PR-8-validate-r2/base/summary.json"
+    },
+    {
+      "id": "E2E-03",
+      "covers_k": ["K2"],
+      "kind": "invariant",
+      "head": "PASS",
+      "base": "PASS",
+      "artifact": "/tmp/opencode/blind-evidence/PR-8-validate-r2/head/summary.json; /tmp/opencode/blind-evidence/PR-8-validate-r2/base/summary.json"
+    },
+    {
+      "id": "E2E-04",
+      "covers_k": ["K7"],
+      "kind": "new-behavior",
+      "head": "PASS",
+      "base": "FAIL (proven: overdue+status=todo vẫn trả task due-today trên base)",
+      "artifact": "/tmp/opencode/blind-evidence/PR-8-validate-r2/head/summary.json; /tmp/opencode/blind-evidence/PR-8-validate-r2/base/summary.json"
+    },
+    {
+      "id": "E2E-05",
+      "covers_k": ["K3"],
+      "kind": "new-behavior",
+      "head": "PASS",
+      "base": "FAIL (proven: không có button aria-pressed \"Quá hạn\" trên base)",
+      "artifact": "/tmp/opencode/blind-evidence/PR-8-validate-r2/head/summary.json; /tmp/opencode/blind-evidence/PR-8-validate-r2/base/summary.json"
+    },
+    {
+      "id": "E2E-06",
+      "covers_k": ["K4", "K5"],
+      "kind": "new-behavior",
+      "head": "PASS",
+      "base": "FAIL (proven: không có chip aria-pressed trên base)",
+      "artifact": "/tmp/opencode/blind-evidence/PR-8-validate-r2/head/summary.json; /tmp/opencode/blind-evidence/PR-8-validate-r2/base/summary.json"
+    },
+    {
+      "id": "E2E-07",
+      "covers_k": ["K6"],
+      "kind": "new-behavior",
+      "head": "PASS",
+      "base": "FAIL (proven: không có chip để bật/tắt trên base)",
+      "artifact": "/tmp/opencode/blind-evidence/PR-8-validate-r2/head/summary.json; /tmp/opencode/blind-evidence/PR-8-validate-r2/base/summary.json"
+    },
+    {
+      "id": "E2E-08",
+      "covers_k": ["K2"],
+      "kind": "invariant",
+      "head": "PASS",
+      "base": "PASS",
+      "artifact": "/tmp/opencode/blind-evidence/PR-8-validate-r2/head/summary.json; /tmp/opencode/blind-evidence/PR-8-validate-r2/base/summary.json"
+    },
+    {
+      "id": "E2E-09",
+      "covers_k": ["K2"],
+      "kind": "new-behavior",
+      "head": "PASS",
+      "base": "FAIL (proven: không có chip aria-pressed trên base)",
+      "artifact": "/tmp/opencode/blind-evidence/PR-8-validate-r2/head/summary.json; /tmp/opencode/blind-evidence/PR-8-validate-r2/base/summary.json"
+    },
+    {
+      "id": "E2E-10",
+      "covers_k": ["K3", "K5"],
+      "kind": "new-behavior",
+      "head": "PASS (gồm R1: \"Đặt lại bộ lọc\" xoá overdue; viewport 375px chip visible, không tràn ngang)",
+      "base": "FAIL (proven: không có chip trên base)",
+      "artifact": "/tmp/opencode/blind-evidence/PR-8-validate-r2/head/summary.json; /tmp/opencode/blind-evidence/PR-8-validate-r2/base/summary.json"
+    }
+  ],
+  "aspects": [
+    {
+      "id": "responsive",
+      "triggered": true,
+      "evidence_type": "runtime",
+      "artifact": "E2E-10 (375px: chip visible, scrollWidth<=clientWidth)"
+    },
+    {
+      "id": "security",
+      "triggered": true,
+      "evidence_type": "runtime",
+      "artifact": "E2E-02+E2E-09 hostile overdue=abc/0/2 bị bỏ qua, không 500, không lọc nhầm; điều kiện SQL dùng bind param (route.ts:108-112)"
+    },
+    {
+      "id": "permissions",
+      "triggered": false,
+      "evidence_type": "static",
+      "artifact": "App không có auth/role (project-runtime.md; docs/review-aspects.md: permissions N/A by design)"
+    },
+    {
+      "id": "performance",
+      "triggered": true,
+      "evidence_type": "static",
+      "artifact": "Chỉ thêm 1 điều kiện vào cùng một query tại route.ts:104-115, không thêm query/request theo N; không đo N/2N ở lượt light này"
+    },
+    {
+      "id": "language",
+      "triggered": false,
+      "evidence_type": "static",
+      "artifact": "Nhãn mới \"Quá hạn\" là tiếng Việt hardcode như toàn bộ UI hiện có (single locale, review-aspects.md)"
+    },
+    {
+      "id": "devices-browsers",
+      "triggered": true,
+      "evidence_type": "runtime",
+      "artifact": "Chromium desktop + mobile viewport 375px qua Playwright (E2E-05..E2E-10); không chạy Safari/Firefox matrix"
+    }
+  ],
+  "limits": [
+    "Gate: coi như đã xác nhận K nguyên trạng theo chỉ thị của task (không hỏi lại); resources isolated theo project-runtime.md.",
+    "Static checks trên head (worktree serve): typecheck exit 0, lint scoped exit 0, build đạt qua bước setup của recipe trước khi READY; surface-scan không có phát hiện trên dòng thêm mới; project không có unit/e2e suite sẵn.",
+    "E2E-02 tầng API là NON_PROVING (pass cả trên base vì base bỏ qua param lạ); K2 được chứng minh qua E2E-03/E2E-08 (invariant) và E2E-09 (UI hostile, fail trên base).",
+    "Not covered (chấp nhận theo chỉ thị task): đối chiếu số đếm dashboard overdueTasks với số lượng list overdue=1 chỉ kiểm chứng tĩnh (dashboard route.ts:41 cùng điều kiện due_date<today AND status!='done' như route.ts:108-112), không có case runtime đếm riêng.",
+    "Điểm đăng ký R1 resetAllFilters (TasksClient.tsx:337-340) xoá toàn bộ query về /tasks nên bao gồm overdue — đã có case E2E-10; seed reset (src/lib/seed.ts:31-39) không ảnh hưởng vì không thêm bảng/entity mới (K8). Không có rule high-risk nào fired nên không chạy audit độc lập.",
+    "Đã stop cả hai instance head và base (serve.py stop: stopped=true, portsHeld=[], treeRemoved=true); không sửa app/test của project, test light nằm ở /tmp/opencode/blind-evidence/PR-8-validate-r2/pw/."
+  ]
+}

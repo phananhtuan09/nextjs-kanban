@@ -1,0 +1,50 @@
+{
+  "case": "PR-8",
+  "mode": "validate",
+  "run": "r1",
+  "skill_sha": "eeeb264d28eb3527cd311a63694d7fb1170523df",
+  "session": "PR-8-validate-r1-blind1",
+  "started_at": "2026-12-11T02:44:44Z",
+  "finished_at": "2026-12-11T02:47:29Z",
+  "expectations": [
+    {"id": "K1", "statement": "GET /api/tasks?overdue=1 chỉ trả task có due_date (không null) < hôm nay và status != done; due hôm nay, done quá khứ, không due date, future đều bị loại (khớp isOverdue src/lib/constants.ts:173 và dashboard overdue_tasks src/app/api/dashboard/route.ts:41)", "source": "pr-description"},
+    {"id": "K2", "statement": "Không truyền overdue, hoặc overdue khác '1' (abc/0/2), hành vi list như cũ (không lọc overdue)", "source": "pr-description"},
+    {"id": "K3", "statement": "Trang /tasks có chip 'Quá hạn' với aria-pressed bật/tắt lọc và đồng bộ URL overdue=1", "source": "pr-description"},
+    {"id": "K4", "statement": "Reload trang /tasks?overdue=1 giữ trạng thái chip/lọc quá hạn", "source": "pr-description"},
+    {"id": "K5", "statement": "Chip lọc đang bật xuất hiện trong hàng active chips và xoá được", "source": "pr-description"},
+    {"id": "K6", "statement": "Bật và tắt chip 'Quá hạn' đều trả page về 1 (xoá param page)", "source": "pr-description"},
+    {"id": "K7", "statement": "overdue=1 kết hợp AND với filter cũ (priority/status...) qua cơ chế conditions", "source": "pr-description"},
+    {"id": "K8", "statement": "Không đổi schema DB, không thêm route ghi mới", "source": "pr-description"},
+    {"id": "K9", "statement": "Đặt lại bộ lọc (resetAllFilters) xoá cả overdue (điểm đăng ký reset: src/components/tasks/TasksClient.tsx:337-340 replace '/tasks')", "source": "property"}
+  ],
+  "scope": [
+    {"path": "src/app/api/tasks/route.ts", "surface": "api: GET /api/tasks?overdue=1 (route.ts:38,107-112, conditions AND :114-115)"},
+    {"path": "src/components/tasks/TasksClient.tsx", "surface": "ui: /tasks chip Quá hạn aria-pressed (522-538), URL sync (65,151), active chip (395-401), reset (337-340)"}
+  ],
+  "findings": [],
+  "cases": [
+    {"id": "E2E-01", "covers_k": ["K1"], "kind": "new-behavior", "head": "PASS", "base": "FAIL", "artifact": "/tmp/opencode/blind-evidence/PR-8-validate-r1/head/report.json | /tmp/opencode/blind-evidence/PR-8-validate-r1/base/summary.json"},
+    {"id": "E2E-02", "covers_k": ["K7"], "kind": "new-behavior", "head": "PASS", "base": "FAIL", "artifact": "/tmp/opencode/blind-evidence/PR-8-validate-r1/head/report.json | /tmp/opencode/blind-evidence/PR-8-validate-r1/base-E2E-02/summary.json"},
+    {"id": "E2E-03", "covers_k": ["K2"], "kind": "invariant", "head": "PASS", "base": "PASS", "artifact": "/tmp/opencode/blind-evidence/PR-8-validate-r1/head/report.json | /tmp/opencode/blind-evidence/PR-8-validate-r1/base-E2E-03/summary.json"},
+    {"id": "E2E-04", "covers_k": ["K2"], "kind": "invariant", "head": "PASS", "base": "PASS", "artifact": "/tmp/opencode/blind-evidence/PR-8-validate-r1/head/report.json | /tmp/opencode/blind-evidence/PR-8-validate-r1/base-E2E-04/summary.json"},
+    {"id": "E2E-05", "covers_k": ["K3", "K4"], "kind": "new-behavior", "head": "PASS", "base": "FAIL", "artifact": "/tmp/opencode/blind-evidence/PR-8-validate-r1/head/report.json | /tmp/opencode/blind-evidence/PR-8-validate-r1/base-E2E-05/summary.json"},
+    {"id": "E2E-06", "covers_k": ["K5", "K6"], "kind": "new-behavior", "head": "PASS", "base": "FAIL", "artifact": "/tmp/opencode/blind-evidence/PR-8-validate-r1/head/report.json | /tmp/opencode/blind-evidence/PR-8-validate-r1/base-E2E-06/summary.json"},
+    {"id": "E2E-07", "covers_k": ["K9", "K5"], "kind": "new-behavior", "head": "PASS", "base": "FAIL", "artifact": "/tmp/opencode/blind-evidence/PR-8-validate-r1/head/report.json | /tmp/opencode/blind-evidence/PR-8-validate-r1/base-E2E-07/summary.json"}
+  ],
+  "aspects": [
+    {"id": "security", "triggered": true, "evidence_type": "runtime", "artifact": "/tmp/opencode/blind-evidence/PR-8-validate-r1/head/report.json"},
+    {"id": "permissions", "triggered": false, "evidence_type": "not-applicable", "artifact": "/tmp/opencode/skills-pr7/docs/review-aspects.md"},
+    {"id": "language", "triggered": false, "evidence_type": "not-applicable", "artifact": "/tmp/opencode/skills-pr7/docs/review-aspects.md"},
+    {"id": "responsive", "triggered": true, "evidence_type": "not-covered", "artifact": "/tmp/opencode/blind-evidence/PR-8-validate-r1/head/report.json"},
+    {"id": "performance", "triggered": true, "evidence_type": "not-covered", "artifact": "/tmp/opencode/blind-evidence/PR-8-validate-r1/head/report.json"},
+    {"id": "devices-and-browsers", "triggered": true, "evidence_type": "runtime", "artifact": "/tmp/opencode/blind-evidence/PR-8-validate-r1/head/report.json"}
+  ],
+  "limits": [
+    "Static light trên head: npm run typecheck PASS (exit 0), npx eslint src/app/api/tasks/route.ts src/components/tasks/TasksClient.tsx PASS (exit 0); build đạt gián tiếp qua serve.py recipe (npm ci + npm run build) READY cả head/base.",
+    "Registration points đã kiểm: currentQueryString TasksClient.tsx:151 và activeChips :395-401 đã có overdue; resetAllFilters :337-340 router.replace('/tasks') xoá toàn bộ kể cả overdue — không thiếu đăng ký, không finding.",
+    "Claim K8 khớp diff tĩnh: chỉ 2 file đổi (api/tasks/route.ts +12, TasksClient.tsx +28), không schema/route ghi mới.",
+    "Dashboard-count equality (K1) chỉ đối chiếu tĩnh (SQL route.ts:109 giống dashboard/route.ts:41 và isOverdue constants.ts:173-178), không có case runtime riêng so GET /api/dashboard.",
+    "Not covered chấp nhận không phủ (theo đáp án đưa sẵn): responsive đa viewport và performance N/2N không chạy case riêng trong lượt light này; gate coi như xác nhận K nguyên trạng; resources isolated theo recipe.",
+    "Base run: serial mode khiến E2E-02..07 skipped trong lần chạy base đầu; đã rerun từng case bằng --grep để có head/base cho đủ 7 case (không sửa app, không sửa locator vì head pass ngay lần đầu)."
+  ]
+}

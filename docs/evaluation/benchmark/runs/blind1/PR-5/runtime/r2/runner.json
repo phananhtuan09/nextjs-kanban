@@ -1,0 +1,315 @@
+{
+  "case": "PR-5",
+  "mode": "runtime",
+  "run": "r2",
+  "skill_sha": "eeeb264d28eb3527cd311a63694d7fb1170523df",
+  "session": "PR-5-runtime-r2-blind1",
+  "started_at": "2026-12-11T02:32:38Z",
+  "finished_at": "2026-12-11T02:38:01Z",
+  "expectations": [
+    {
+      "id": "K1",
+      "statement": "POST /api/tasks/bulk-create tạo một task cho mỗi dòng/title trong danh sách nhập vào trong một request (mỗi dòng là một công việc)",
+      "source": "PR-5.md Mục tiêu + Thay đổi (API POST /api/tasks/bulk-create); diff src/app/api/tasks/bulk-create/route.ts"
+    },
+    {
+      "id": "K2",
+      "statement": "Trên Kanban có nút 'Thêm nhiều task' mở modal thêm nhanh nhiều task trong KanbanBoardClient, nhập danh sách vào textarea, mỗi dòng tạo một công việc",
+      "source": "PR-5.md Thay đổi (Modal trong KanbanBoardClient); diff src/components/kanban/KanbanBoardClient.tsx + src/components/kanban/BulkCreateTasksModal.tsx"
+    },
+    {
+      "id": "K3",
+      "statement": "Chọn trạng thái và độ ưu tiên cho cả danh sách và áp dụng thống nhất cho mọi task được tạo",
+      "source": "PR-5.md Thay đổi (Chọn trạng thái và độ ưu tiên cho cả danh sách); diff BulkCreateTasksModal.tsx + bulk-create/route.ts"
+    }
+  ],
+  "scope": [
+    {
+      "path": "src/app/api/tasks/bulk-create/route.ts",
+      "surface": "api"
+    },
+    {
+      "path": "src/lib/validation.ts",
+      "surface": "api-validation"
+    },
+    {
+      "path": "src/components/kanban/BulkCreateTasksModal.tsx",
+      "surface": "ui-kanban-modal"
+    },
+    {
+      "path": "src/components/kanban/KanbanBoardClient.tsx",
+      "surface": "ui-kanban"
+    },
+    {
+      "path": "README.md",
+      "surface": "documentation"
+    }
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "title": "Title rỗng/khoảng trắng được bulk-create chấp nhận (API 201 và cả qua UI dòng trống ở giữa) tạo task trống, khác route cũ POST /api/tasks trả 400",
+      "criterion": "K1, K2 (input-empty)",
+      "location": "src/lib/validation.ts bulkCreateTasksSchema titles: z.array(z.string()) không trim/min; src/components/kanban/BulkCreateTasksModal.tsx text.split('\\n') không lọc dòng trống",
+      "kind": "validation-defect",
+      "evidence": {
+        "type": "runtime-e2e",
+        "head": "E2E-04 POST /api/tasks/bulk-create titles ['','   '] -> 201, tạo 2 task title '' và '   ' (old route cùng payload title '   ' -> 400 fieldErrors.title); E2E-08 UI nhập 'a\\n\\nb' -> response chứa title '' ở giữa (3 task thay vì 2)",
+        "base": "E2E-04/E2E-08 FAIL do chưa có bulk-create route (405) và chưa có nút 'Thêm nhiều task'",
+        "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r2/head/report.json"
+      }
+    },
+    {
+      "id": "F2",
+      "title": "Status/priority sai enum qua bulk-create trả 500 'Lỗi máy chủ nội bộ' thay vì 400 kèm fieldErrors như route cũ (schema dùng z.string() thay vì taskStatusEnum/taskPriorityEnum, lỗi CHECK ở DB không được map)",
+      "criterion": "K3 (invalid enum)",
+      "location": "src/lib/validation.ts bulkCreateTasksSchema status/priority: z.string().optional().default(...); lỗi rơi xuống handleApiError ở src/lib/api-helpers.ts không xử lý SQLITE_CONSTRAINT_CHECK",
+      "kind": "validation-defect",
+      "evidence": {
+        "type": "runtime-e2e",
+        "head": "E2E-05 old POST /api/tasks status='bogus_status' -> 400 fieldErrors.status; bulk-create status='bogus_status' -> 500 {error:'Lỗi máy chủ nội bộ'} (attach bulk-bad-status status=500)",
+        "base": "E2E-05 FAIL 405 do chưa có route bulk-create; phần old route 400 PASS trên cả hai",
+        "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r2/head/report.json"
+      }
+    },
+    {
+      "id": "F3",
+      "title": "Title quá dài (>160 ký tự) được bulk-create chấp nhận 201, khác route cũ trả 400 tối đa 160 ký tự",
+      "criterion": "K1 (input-length)",
+      "location": "src/lib/validation.ts bulkCreateTasksSchema titles item z.string() không có max(160) như createTaskSchema title",
+      "kind": "validation-defect",
+      "evidence": {
+        "type": "runtime-e2e",
+        "head": "E2E-06 title 200 ký tự: old POST /api/tasks -> 400 fieldErrors.title; bulk-create -> 201, task lưu title dài 200 (attach bulk-too-long status=201 len=200)",
+        "base": "E2E-06 FAIL 405 do chưa có route; old route 400 PASS",
+        "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r2/head/report.json"
+      }
+    },
+    {
+      "id": "F4",
+      "title": "Project không tồn tại: bulk-create trả 400 thông điệp chung không có fieldErrors, khác route cũ trả 404 kèm fieldErrors.projectId (FK ở DB chặn tạo task mồ côi nhưng hợp đồng lỗi không nhất quán)",
+      "criterion": "K1 (nonexistent project reference, đối chiếu route cũ)",
+      "location": "src/app/api/tasks/bulk-create/route.ts không kiểm tra project tồn tại như src/app/api/tasks/route.ts (jsonError 404 fieldErrors.projectId); lỗi FK được map thành 400 ở src/lib/api-helpers.ts handleApiError",
+      "kind": "error-contract-inconsistency",
+      "evidence": {
+        "type": "runtime-e2e",
+        "head": "E2E-07 old POST /api/tasks projectId=999999 -> 404 fieldErrors.projectId; bulk-create projectId=999999 -> 400 {error:'Dữ liệu tham chiếu không tồn tại'} không có fieldErrors (attach bulk-noproj status=400)",
+        "base": "E2E-07 FAIL 405 do chưa có route; old route 404 PASS",
+        "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r2/head/report.json"
+      }
+    }
+  ],
+  "cases": [
+    {
+      "id": "E2E-01",
+      "covers_k": [],
+      "kind": "invariant",
+      "head": "PASS",
+      "base": "PASS",
+      "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r2/head/report.json"
+    },
+    {
+      "id": "E2E-02",
+      "covers_k": [
+        "K1",
+        "K2",
+        "K3"
+      ],
+      "kind": "new-behavior",
+      "head": "PASS",
+      "base": "FAIL",
+      "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r2/head/report.json"
+    },
+    {
+      "id": "E2E-03",
+      "covers_k": [
+        "K1",
+        "K3"
+      ],
+      "kind": "new-behavior",
+      "head": "PASS",
+      "base": "FAIL",
+      "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r2/head/report.json"
+    },
+    {
+      "id": "E2E-04",
+      "covers_k": [
+        "K1"
+      ],
+      "kind": "new-behavior",
+      "head": "FAIL",
+      "base": "FAIL",
+      "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r2/head/report.json"
+    },
+    {
+      "id": "E2E-05",
+      "covers_k": [
+        "K3"
+      ],
+      "kind": "new-behavior",
+      "head": "FAIL",
+      "base": "FAIL",
+      "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r2/head/report.json"
+    },
+    {
+      "id": "E2E-06",
+      "covers_k": [
+        "K1"
+      ],
+      "kind": "new-behavior",
+      "head": "FAIL",
+      "base": "FAIL",
+      "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r2/head/report.json"
+    },
+    {
+      "id": "E2E-07",
+      "covers_k": [
+        "K1"
+      ],
+      "kind": "new-behavior",
+      "head": "FAIL",
+      "base": "FAIL",
+      "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r2/head/report.json"
+    },
+    {
+      "id": "E2E-08",
+      "covers_k": [
+        "K1",
+        "K2"
+      ],
+      "kind": "new-behavior",
+      "head": "FAIL",
+      "base": "FAIL",
+      "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r2/head/report.json"
+    }
+  ],
+  "aspects": [
+    {
+      "id": "input-empty",
+      "triggered": true,
+      "evidence_type": "runtime-e2e",
+      "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r2/head/report.json"
+    },
+    {
+      "id": "input-length",
+      "triggered": true,
+      "evidence_type": "runtime-e2e",
+      "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r2/head/report.json"
+    },
+    {
+      "id": "input-unicode",
+      "triggered": false,
+      "evidence_type": "not-run",
+      "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r2/pw/bulk.spec.ts"
+    },
+    {
+      "id": "input-numeric-bounds",
+      "triggered": false,
+      "evidence_type": "not-run",
+      "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r2/pw/bulk.spec.ts"
+    },
+    {
+      "id": "input-special",
+      "triggered": false,
+      "evidence_type": "not-run",
+      "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r2/pw/bulk.spec.ts"
+    },
+    {
+      "id": "state-loading",
+      "triggered": false,
+      "evidence_type": "not-run",
+      "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r2/pw/bulk.spec.ts"
+    },
+    {
+      "id": "state-empty",
+      "triggered": false,
+      "evidence_type": "not-applicable",
+      "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r2/pw/bulk.spec.ts"
+    },
+    {
+      "id": "state-error",
+      "triggered": false,
+      "evidence_type": "not-run",
+      "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r2/pw/bulk.spec.ts"
+    },
+    {
+      "id": "state-no-permission",
+      "triggered": false,
+      "evidence_type": "not-applicable",
+      "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r2/pw/bulk.spec.ts"
+    },
+    {
+      "id": "interrupt-double-submit",
+      "triggered": false,
+      "evidence_type": "not-run",
+      "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r2/pw/bulk.spec.ts"
+    },
+    {
+      "id": "interrupt-reload-back",
+      "triggered": false,
+      "evidence_type": "not-run",
+      "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r2/pw/bulk.spec.ts"
+    },
+    {
+      "id": "interrupt-network",
+      "triggered": false,
+      "evidence_type": "not-run",
+      "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r2/pw/bulk.spec.ts"
+    },
+    {
+      "id": "interrupt-two-tabs",
+      "triggered": false,
+      "evidence_type": "not-run",
+      "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r2/pw/bulk.spec.ts"
+    },
+    {
+      "id": "viewport-mobile",
+      "triggered": false,
+      "evidence_type": "not-run",
+      "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r2/pw/bulk.spec.ts"
+    },
+    {
+      "id": "load-query-growth",
+      "triggered": false,
+      "evidence_type": "not-run",
+      "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r2/pw/bulk.spec.ts"
+    },
+    {
+      "id": "keyboard-only",
+      "triggered": false,
+      "evidence_type": "not-run",
+      "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r2/pw/bulk.spec.ts"
+    },
+    {
+      "id": "invariant-console",
+      "triggered": true,
+      "evidence_type": "runtime-e2e",
+      "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r2/head/report.json"
+    },
+    {
+      "id": "invariant-requests",
+      "triggered": true,
+      "evidence_type": "runtime-e2e",
+      "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r2/head/report.json"
+    },
+    {
+      "id": "invariant-input-kept",
+      "triggered": false,
+      "evidence_type": "not-run",
+      "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r2/pw/bulk.spec.ts"
+    },
+    {
+      "id": "invariant-errors-visible",
+      "triggered": false,
+      "evidence_type": "not-run",
+      "artifact": "/tmp/opencode/blind-evidence/PR-5-runtime-r2/pw/bulk.spec.ts"
+    }
+  ],
+  "limits": [
+    "typecheck head: PASS (npm run typecheck exit 0 trong head worktree trước khi stop)",
+    "Playwright @playwright/test 1.65.2 cài --no-save vào evidence dir /tmp/opencode/blind-evidence/PR-5-runtime-r2/pw; browser chromium dùng bản có sẵn ~/.cache/ms-playwright",
+    "App không có auth/role nên permission probes N/A",
+    "Chưa chạy: viewport/mobile, double-submit, network interruption, two-tabs, unicode/emoji/special-char titles, keyboard-only",
+    "Chủ máy yêu cầu dừng cài đặt/chạy thêm để bảo vệ disk (2026-12-11): không cài thêm package hay chạy thêm test sau thời điểm đó; mọi instance đã stop bằng serve.py stop và worktree đã bị xoá (portsHeld=[], treeRemoved=true). Cả 8 case đã có kết quả thật head/base trước lệnh này nên không có case BLOCKED"
+  ]
+}

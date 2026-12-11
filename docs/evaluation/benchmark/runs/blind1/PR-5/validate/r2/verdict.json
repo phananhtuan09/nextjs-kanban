@@ -1,0 +1,85 @@
+{
+  "case": "PR-5",
+  "mode": "validate",
+  "run": "r2",
+  "pilot": false,
+  "skill_sha": "eeeb264d28eb3527cd311a63694d7fb1170523df",
+  "extraction_recorded": true,
+  "provenance": {
+    "runner_session": "PR-5-validate-r2-blind1",
+    "runner_at": "2026-12-11T02:44:58Z",
+    "adjudicator_session": "ses_d9d20d751ffehPxLx3pTu4eulu",
+    "adjudicated_at": "2026-12-11T03:01:06Z",
+    "gold_sha": "41e53a66f92e9f1ef89fb357173d2c26a80c79c2",
+    "blind_attestation": "Runner worked from PR description + head/base diff in the PR-7 skills worktree only; did not read gold/, benchmark expectations, or PR fixture comments."
+  },
+  "spec": {
+    "gold_total": 1,
+    "gold_detected": [
+      "B5-4"
+    ],
+    "gold_tested": [
+      "B5-4"
+    ],
+    "k_detected": [
+      "K1",
+      "K2",
+      "K3",
+      "K4",
+      "K5"
+    ],
+    "k_tested": [
+      "K1",
+      "K2",
+      "K3",
+      "K4",
+      "K5"
+    ],
+    "scope_detected": [
+      "src/app/api/tasks/bulk-create/route.ts",
+      "src/lib/validation.ts",
+      "src/components/kanban/BulkCreateTasksModal.tsx",
+      "src/components/kanban/KanbanBoardClient.tsx"
+    ],
+    "extra_k": 0,
+    "extra_scope": 0,
+    "claims_checked": 0,
+    "claims_total": 0,
+    "k_total": 5,
+    "k_proven": 5
+  },
+  "regression_scope": {
+    "gold_total": 0,
+    "gold_detected": [],
+    "gold_tested": [],
+    "registration_total": 0,
+    "registration_caught": [],
+    "impact_total": 0,
+    "impact_dispositioned": 0,
+    "misattributed": 0
+  },
+  "edge_perf_sec": {
+    "gold_total": 3,
+    "gold_detected": [
+      "B5-2",
+      "B5-1",
+      "B5-3"
+    ],
+    "gold_tested": [
+      "B5-2",
+      "B5-1",
+      "B5-3"
+    ],
+    "aspects_detected": [],
+    "aspects_tested": [],
+    "hostile_passed": 0,
+    "hostile_total": 0,
+    "aspects_triggered": 0,
+    "aspects_checked": 0
+  },
+  "findings_total": 4,
+  "findings_true": 4,
+  "minutes": 2.8,
+  "reruns_full": 0,
+  "interventions": 0
+}

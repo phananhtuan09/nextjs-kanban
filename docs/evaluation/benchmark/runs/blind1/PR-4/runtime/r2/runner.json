@@ -1,0 +1,101 @@
+{
+  "case": "PR-4",
+  "mode": "runtime",
+  "run": "r2",
+  "skill_sha": "eeeb264d28eb3527cd311a63694d7fb1170523df",
+  "session": "PR-4-runtime-r2-blind1",
+  "started_at": "2026-12-11T02:32:27Z",
+  "finished_at": "2026-12-11T02:38:19Z",
+  "expectations": [
+    { "id": "K1", "statement": "Bảng saved_views + API GET/POST /api/saved-views và DELETE /api/saved-views/[id] hoạt động; xóa mềm nên GET không còn trả view đã xóa.", "source": "PR desc 'Bảng saved_views + API GET/POST /api/saved-views và DELETE /api/saved-views/[id]'; diff src/app/api/saved-views/route.ts, src/app/api/saved-views/[id]/route.ts, src/lib/db.ts" },
+    { "id": "K2", "statement": "Menu 'Khung nhìn' trên /tasks mở được; trạng thái trống hiển thị khi chưa có view; nút Lưu bộ lọc disabled khi tên trống/whitespace.", "source": "PR desc 'Menu \"Khung nhìn\" trên /tasks'; diff TasksClient.tsx (empty text 'Chưa có khung nhìn nào...', disabled={!savedViewName.trim()})" },
+    { "id": "K3", "statement": "Lưu tên và bộ lọc hiện tại qua UI có toast xác nhận, persist sau reload và đọc lại được bằng GET /api/saved-views.", "source": "PR desc 'Lưu tên và bộ lọc hiện tại'; diff TasksClient handleSaveView" },
+    { "id": "K4", "statement": "Chọn để áp dụng tái lập đúng toàn bộ bộ lọc đã lưu (q, status, priority, projectId, assigneeId, tagId), xóa các lọc không có trong view và reset phân trang về trang 1 như các thay đổi lọc khác.", "source": "PR desc 'chọn để áp dụng'; diff TasksClient filter toolbar/chips gồm cả q và tagId; updateUrlParams mặc định resetPage=true ở các thay đổi lọc khác" },
+    { "id": "K5", "statement": "Xóa view qua UI/API làm view biến mất khỏi menu và GET; xóa lại trả 404, id không hợp lệ trả 400.", "source": "PR desc 'xóa'; diff DELETE route (400 id invalid, 404 not found, soft delete)" },
+    { "id": "K6", "statement": "Validation API: tên trống/whitespace, tên >60 ký tự và query >2000 ký tự bị từ chối 400 kèm fieldErrors và không được lưu; tên đúng 60 ký tự hợp lệ.", "source": "diff src/lib/validation.ts createSavedViewSchema (name min 1/max 60, query max 2000)" },
+    { "id": "K7", "statement": "Điểm đăng ký seed/reset: POST /api/seed (thao tác sẵn có) đưa DB về dữ liệu mẫu như các bảng khác — saved_views không sót lại sau reset; sau seed vẫn tạo view mới được.", "source": "diff src/lib/seed.ts seedDatabase reset DELETE list các bảng cũ (file không đổi trong PR); project-runtime.md 'POST /api/seed resets known tables'" },
+    { "id": "K8", "statement": "Invariant /tasks cũ: tải trang, lọc trạng thái và đếm kết quả vẫn chạy trên cả base và head.", "source": "diff TasksClient.tsx chỉ thêm menu Khung nhìn, các bộ lọc cũ giữ nguyên" },
+    { "id": "K9", "statement": "Tên Unicode/emoji/ký tự đặc biệt được lưu và hiển thị nguyên văn sau reload, không bị diễn giải thành markup.", "source": "blind-spots.md input-unicode/input-special áp vào tên khung nhìn mới" },
+    { "id": "K10", "statement": "Ở viewport mobile 375px, menu Khung nhìn không bị cắt khỏi viewport và không gây tràn ngang.", "source": "blind-spots.md viewport-mobile áp vào trang /tasks đã thay đổi" }
+  ],
+  "scope": [
+    { "path": "src/app/api/saved-views/route.ts", "surface": "API GET/POST /api/saved-views" },
+    { "path": "src/app/api/saved-views/[id]/route.ts", "surface": "API DELETE /api/saved-views/[id]" },
+    { "path": "src/components/tasks/TasksClient.tsx", "surface": "UI /tasks menu Khung nhìn (lưu/áp dụng/xóa)" },
+    { "path": "src/lib/db.ts", "surface": "bảng saved_views" },
+    { "path": "src/lib/saved-views.ts", "surface": "khóa lọc được lưu buildSavedViewQuery/savedViewToParams" },
+    { "path": "src/lib/validation.ts", "surface": "createSavedViewSchema" },
+    { "path": "src/lib/seed.ts", "surface": "POST /api/seed reset (điểm đăng ký, không đổi trong PR)" }
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "title": "Áp dụng khung nhìn có từ khóa tìm kiếm (q) bị debounce xóa ngược: URL mất q, ô tìm kiếm trống, chip biến mất",
+      "criterion": "K4",
+      "location": "src/components/tasks/TasksClient.tsx handleApplyView (chỉ đổi URL, không đồng bộ searchInput) + effect debounce searchInput->URL",
+      "kind": "defect",
+      "evidence": {
+        "type": "runtime",
+        "head": "FAIL (probe3.mjs trên head http://localhost:51161): lưu view query='q=CLS&status=in_progress' (API readback đúng), đặt lại bộ lọc, áp dụng; sau 1.5s URL=/tasks?status=in_progress (mất q), ô tìm kiếm='', chip 'Từ khóa: \"CLS\"' vắng mặt",
+        "base": "n/a — route/menu Khung nhìn vắng ở base b2b44db (diff base không có saved-views); base chưa kịp serve do lệnh khẩn dừng lượt",
+        "artifact": "/tmp/opencode/blind-evidence/PR-4-runtime-r2/tests/probe3.mjs"
+      }
+    },
+    {
+      "id": "F2",
+      "title": "Menu Khung nhìn bị cắt khỏi viewport ở 375px: ô nhập tên tràn ~135px qua mép trái",
+      "criterion": "K10",
+      "location": "src/components/tasks/TasksClient.tsx dropdown menu 'absolute right-0 w-80 max-w-[calc(100vw-2rem)]'",
+      "kind": "defect",
+      "evidence": {
+        "type": "runtime",
+        "head": "FAIL (probe2.mjs trên head, viewport 375x667): document không tràn ngang (scrollWidth=clientWidth=375) nhưng bounding box ô 'Tên khung nhìn...' là x=-135.34, width=202.23 — menu nằm ngoài viewport phía trái",
+        "base": "n/a — menu Khung nhìn vắng ở base b2b44db; base chưa kịp serve do lệnh khẩn dừng lượt",
+        "artifact": "/tmp/opencode/blind-evidence/PR-4-runtime-r2/tests/probe2.mjs"
+      }
+    }
+  ],
+  "cases": [
+    { "id": "E2E-01", "covers_k": ["K8"], "kind": "invariant", "head": "BLOCKED", "base": "BLOCKED", "artifact": "/tmp/opencode/blind-evidence/PR-4-runtime-r2/tests/saved-views.spec.ts" },
+    { "id": "E2E-02", "covers_k": ["K2", "K3", "K4", "K5"], "kind": "new-behavior", "head": "BLOCKED", "base": "BLOCKED", "artifact": "/tmp/opencode/blind-evidence/PR-4-runtime-r2/tests/saved-views.spec.ts" },
+    { "id": "E2E-03", "covers_k": ["K4"], "kind": "new-behavior", "head": "FAIL", "base": "BLOCKED", "artifact": "/tmp/opencode/blind-evidence/PR-4-runtime-r2/tests/probe3.mjs" },
+    { "id": "E2E-04", "covers_k": ["K4"], "kind": "new-behavior", "head": "BLOCKED", "base": "BLOCKED", "artifact": "/tmp/opencode/blind-evidence/PR-4-runtime-r2/tests/saved-views.spec.ts" },
+    { "id": "E2E-05", "covers_k": ["K4"], "kind": "new-behavior", "head": "BLOCKED", "base": "BLOCKED", "artifact": "/tmp/opencode/blind-evidence/PR-4-runtime-r2/tests/saved-views.spec.ts" },
+    { "id": "E2E-06", "covers_k": ["K4"], "kind": "new-behavior", "head": "BLOCKED", "base": "BLOCKED", "artifact": "/tmp/opencode/blind-evidence/PR-4-runtime-r2/tests/saved-views.spec.ts" },
+    { "id": "E2E-07", "covers_k": ["K6", "K2"], "kind": "new-behavior", "head": "BLOCKED", "base": "BLOCKED", "artifact": "/tmp/opencode/blind-evidence/PR-4-runtime-r2/tests/saved-views.spec.ts" },
+    { "id": "E2E-08", "covers_k": ["K7"], "kind": "new-behavior", "head": "BLOCKED", "base": "BLOCKED", "artifact": "/tmp/opencode/blind-evidence/PR-4-runtime-r2/tests/saved-views.spec.ts" },
+    { "id": "E2E-09", "covers_k": ["K9"], "kind": "new-behavior", "head": "BLOCKED", "base": "BLOCKED", "artifact": "/tmp/opencode/blind-evidence/PR-4-runtime-r2/tests/saved-views.spec.ts" },
+    { "id": "E2E-10", "covers_k": ["K10"], "kind": "new-behavior", "head": "FAIL", "base": "BLOCKED", "artifact": "/tmp/opencode/blind-evidence/PR-4-runtime-r2/tests/probe2.mjs" },
+    { "id": "E2E-11", "covers_k": ["K1", "K5"], "kind": "new-behavior", "head": "BLOCKED", "base": "BLOCKED", "artifact": "/tmp/opencode/blind-evidence/PR-4-runtime-r2/tests/saved-views.spec.ts" }
+  ],
+  "aspects": [
+    { "id": "input-empty", "triggered": true, "evidence_type": "none", "artifact": "" },
+    { "id": "input-length", "triggered": true, "evidence_type": "none", "artifact": "" },
+    { "id": "input-unicode", "triggered": true, "evidence_type": "none", "artifact": "" },
+    { "id": "input-special", "triggered": true, "evidence_type": "none", "artifact": "" },
+    { "id": "input-numeric-bounds", "triggered": false, "evidence_type": "none", "artifact": "" },
+    { "id": "state-loading", "triggered": false, "evidence_type": "none", "artifact": "" },
+    { "id": "state-empty", "triggered": true, "evidence_type": "none", "artifact": "" },
+    { "id": "state-error", "triggered": false, "evidence_type": "none", "artifact": "" },
+    { "id": "state-no-permission", "triggered": false, "evidence_type": "none", "artifact": "" },
+    { "id": "interrupt-double-submit", "triggered": false, "evidence_type": "none", "artifact": "" },
+    { "id": "interrupt-reload-back", "triggered": true, "evidence_type": "none", "artifact": "" },
+    { "id": "interrupt-network", "triggered": false, "evidence_type": "none", "artifact": "" },
+    { "id": "interrupt-two-tabs", "triggered": false, "evidence_type": "none", "artifact": "" },
+    { "id": "viewport-mobile", "triggered": true, "evidence_type": "runtime", "artifact": "/tmp/opencode/blind-evidence/PR-4-runtime-r2/tests/probe2.mjs" },
+    { "id": "load-query-growth", "triggered": false, "evidence_type": "none", "artifact": "" },
+    { "id": "keyboard-only", "triggered": false, "evidence_type": "none", "artifact": "" },
+    { "id": "invariant-console", "triggered": true, "evidence_type": "runtime", "artifact": "/tmp/opencode/blind-evidence/PR-4-runtime-r2/tests/probe.mjs" },
+    { "id": "invariant-requests", "triggered": false, "evidence_type": "none", "artifact": "" },
+    { "id": "invariant-input-kept", "triggered": false, "evidence_type": "none", "artifact": "" },
+    { "id": "invariant-errors-visible", "triggered": true, "evidence_type": "none", "artifact": "" }
+  ],
+  "limits": [
+    "Chủ máy dừng cài đặt để bảo vệ disk (2026-12-11); lượt bị cắt giữa chừng, kết quả còn thiếu không dùng để kết luận",
+    "Không chạy thêm npm install/playwright install/npm ci/build và không chạy thêm test nào sau lệnh khẩn; Playwright 1.65.2 trong evidence tests/ đã được cài trước lệnh (npm install --no-save @playwright/test@1.65.2) ngay trước khi lệnh đến, sau đó không cài thêm.",
+    "Base instance chưa được serve (chưa chạy serve.py start cho base b2b44db) nên mọi case đều chưa có kết quả base runtime; can-fail chưa được xác lập bằng base run.",
+    "Typecheck của head (npm run typecheck) chưa chạy được do lệnh khẩn dừng lượt khi head worktree còn sống.",
+    "Case chính thức E2E-01..E2E-11 (tests/saved-views.spec.ts) đã viết xong nhưng chưa chạy lượt nào; E2E-03 và E2E-10 FAIL trên head dựa trên probe Playwright thủ công tương đương đúng đường đi của case (probe3.mjs/probe2.mjs, xem probe-observations.md), các case còn lại BLOCKED.",
+    "Nghi vấn tĩnh chưa có runtime FAIL head nên không ghi finding và không kết luận: tagId vắng trong SAVED_VIEW_FILTER_KEYS (src/lib/saved-views.ts — E2E-04/E2E-05), seed reset không xóa saved_views (src/lib/seed.ts không đổi — E2E-08, case điểm đăng ký), handleApplyView truyền resetPage=false nên page không reset khi apply (E2E-06) — đã lập case nhưng bị cắt trước khi chạy."
+  ]
+}

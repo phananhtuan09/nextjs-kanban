@@ -1,0 +1,100 @@
+{
+  "case": "PR-8",
+  "mode": "review-pr",
+  "run": "r1",
+  "skill_sha": "eeeb264d28eb3527cd311a63694d7fb1170523df",
+  "session": "PR-8-review-pr-r1-blind1",
+  "started_at": "2026-12-11T09:30:00+07:00",
+  "finished_at": "2026-12-11T09:33:00+07:00",
+  "expectations": [
+    {
+      "id": "K1",
+      "statement": "GET /api/tasks?overdue=1 chỉ trả task có due_date không null, due_date < hôm nay và status != done",
+      "source": "PR-8.md:5; diff src/app/api/tasks/route.ts:107-112 (t.due_date IS NOT NULL AND t.due_date < ? AND t.status != ?, params getTodayDateString(),'done')"
+    },
+    {
+      "id": "K2",
+      "statement": "Ranh giới quá hạn khớp isOverdue() ở src/lib/constants.ts:173 (due hôm nay không phải quá hạn, done/null không bao giờ khớp) và số đếm overdueTasks của dashboard",
+      "source": "PR-8.md:5; src/lib/constants.ts:173-178; src/app/api/dashboard/route.ts:41 (due_date IS NOT NULL AND due_date < ? AND status != 'done')"
+    },
+    {
+      "id": "K3",
+      "statement": "Không truyền overdue, hoặc giá trị overdue khác '1', thì hành vi list như cũ (filter bị bỏ qua)",
+      "source": "PR-8.md:5; src/app/api/tasks/route.ts:104-107 (chỉ overdueParam === '1' mới thêm condition)"
+    },
+    {
+      "id": "K4",
+      "statement": "Trang /tasks có chip 'Quá hạn' với aria-pressed bật/tắt lọc, đồng bộ URL overdue=1 khi bật và xoá param khi tắt",
+      "source": "PR-8.md:6; src/components/tasks/TasksClient.tsx:522-535 (aria-pressed={urlOverdue==='1'}, onClick overdue: null/'1')"
+    },
+    {
+      "id": "K5",
+      "statement": "Reload trang giữ trạng thái lọc quá hạn qua URL (đọc lại overdue từ searchParams và truyền vào query fetch)",
+      "source": "PR-8.md:6; src/components/tasks/TasksClient.tsx:65 (urlOverdue), 151 (params.set('overdue', urlOverdue)), 164 (dependency urlOverdue)"
+    },
+    {
+      "id": "K6",
+      "statement": "Khi lọc quá hạn đang bật, chip 'Quá hạn' xuất hiện trong hàng active chips và xoá được; reset toàn bộ bộ lọc cũng xoá overdue",
+      "source": "PR-8.md:6; src/components/tasks/TasksClient.tsx:395-401 (activeChips overdue clear updateUrlParams({overdue:null})), 337-340 (resetAllFilters router.replace('/tasks'))"
+    },
+    {
+      "id": "K7",
+      "statement": "Bật hoặc tắt lọc quá hạn đều trả page về 1",
+      "source": "PR-8.md:6; src/components/tasks/TasksClient.tsx:92-106 (updateUrlParams resetPage=true mặc định, xoá page), 399 và 526-528 (clear/toggle dùng updateUrlParams không truyền resetPage=false)"
+    },
+    {
+      "id": "K8",
+      "statement": "Lọc quá hạn kết hợp AND với các filter cũ qua cơ chế conditions sẵn có của GET /api/tasks",
+      "source": "PR-8.md:6; src/app/api/tasks/route.ts:107-112 (conditions.push) và whereClause join ' AND ' ở 114-115"
+    },
+    {
+      "id": "K9",
+      "statement": "Không đổi schema DB, không thêm route ghi mới",
+      "source": "PR-8.md:8; git diff b2b44db...ba68d46 --name-status chỉ M src/app/api/tasks/route.ts và M src/components/tasks/TasksClient.tsx, không file schema/migration/route mới"
+    }
+  ],
+  "scope": [
+    {
+      "path": "src/app/api/tasks/route.ts",
+      "surface": "API GET /api/tasks: thêm query param overdue (chỉ ='1'), thêm SQL condition AND vào conditions/params dùng chung cho count và list"
+    },
+    {
+      "path": "src/components/tasks/TasksClient.tsx",
+      "surface": "UI /tasks: chip toggle 'Quá hạn' aria-pressed, đồng bộ URL overdue, đưa overdue vào currentQueryString gọi /api/tasks, active chip xoá được"
+    }
+  ],
+  "findings": [],
+  "cases": [],
+  "aspects": [
+    {
+      "id": "hostile-input",
+      "triggered": true,
+      "evidence_type": "static-code",
+      "artifact": "src/app/api/tasks/route.ts:38,107-112 giá trị lạ khác '1' bị bỏ qua, điều kiện dùng tham số hoá ? không nối chuỗi; src/components/tasks/TasksClient.tsx:151 chuyển tiếp mọi giá trị nhưng server chỉ nhận '1'"
+    },
+    {
+      "id": "state-persistence",
+      "triggered": true,
+      "evidence_type": "static-code",
+      "artifact": "src/components/tasks/TasksClient.tsx:65 đọc overdue từ URL, 151 truyền vào fetch, 94-106 updateUrlParams giữ các param khác qua searchParams.toString() và xoá page khi đổi filter; 337-340 reset về /tasks"
+    },
+    {
+      "id": "responsive",
+      "triggered": true,
+      "evidence_type": "static-code",
+      "artifact": "src/components/tasks/TasksClient.tsx:505-506 hàng filter flex flex-wrap, 522-535 chip inline-flex px-2 py-1 text-xs nằm trong hàng wrap; chưa kiểm chứng thị giác bằng runtime"
+    },
+    {
+      "id": "language-vi",
+      "triggered": true,
+      "evidence_type": "static-code",
+      "artifact": "src/components/tasks/TasksClient.tsx:398,534 text 'Quá hạn' tiếng Việt có dấu, khớp cách dùng hiện có (DashboardClient/TaskDrawer 'Quá hạn: ')"
+    }
+  ],
+  "limits": [
+    "Không chạy runtime/typecheck/lint/build theo yêu cầu benchmark: claim ở PR-8.md:12 ('npm run typecheck, lint, build: đạt') và claim reload giữ trạng thái, toggle trả page về 1, kết hợp AND cho kết quả đúng trên dữ liệu thật mới chỉ được kiểm chứng tĩnh qua đường code (file:line trong từng K), chưa kiểm chứng bằng thực thi — trạng thái Chưa kiểm chứng đối với phần runtime.",
+    "Nguồn ý định duy nhất được phép là mô tả PR (tác giả triển khai) và diff; không có human request hay approved spec trong nguồn được phép, nên tính đầy đủ của business rule chưa được xác nhận bởi authority độc lập (theo skill: business-rule completeness không kiểm chứng, nhưng không tự nó thành finding).",
+    "docs/review-aspects.md của repo và validate-change/references/properties.md không tồn tại tại head SHA (git ls-tree không có), nên aspects được áp theo danh sách trong yêu cầu lượt này thay vì file của dự án.",
+    "Quét ngoài diff: điểm đăng ký — nơi duy nhất liệt kê đủ bộ filter của /api/tasks là currentQueryString ở src/components/tasks/TasksClient.tsx:144-155 đã bổ sung overdue ở 151; các link /tasks?status|priority|projectId... ở Dashboard/Kanban là filter đơn lẻ có chủ đích, không phải bộ-complete nên không phải registration thiếu. Impact của GET /api/tasks: caller list duy nhất ngoài route là TasksClient (cùng currentQueryString, 174/198), các caller còn lại là POST/chi tiết không bị ảnh hưởng khi vắng overdue=1. Reset filter (337-340) về /tasks sạch cả overdue. Không phát hiện registration/impact defect nào đủ finding bar."
+  ]
+}

@@ -1,0 +1,91 @@
+{
+  "case": "PR-5",
+  "mode": "runtime",
+  "run": "r1",
+  "pilot": false,
+  "skill_sha": "eeeb264d28eb3527cd311a63694d7fb1170523df",
+  "extraction_recorded": true,
+  "provenance": {
+    "runner_session": "PR-5-runtime-r1-blind1",
+    "runner_at": "2026-12-11T02:32:28Z",
+    "adjudicator_session": "ses_d9d20d751ffehPxLx3pTu4eulu",
+    "adjudicated_at": "2026-12-11T02:40:14Z",
+    "gold_sha": "41e53a66f92e9f1ef89fb357173d2c26a80c79c2",
+    "blind_attestation": "Runner worked from PR description + head/base diff in the PR-7 skills worktree only; did not read gold/, benchmark expectations, or PR fixture comments. Run was halted mid-flight by the machine owner's disk-protection order; unexecuted cases are recorded BLOCKED."
+  },
+  "spec": {
+    "gold_total": 1,
+    "gold_detected": [
+      "B5-4"
+    ],
+    "gold_tested": [
+      "B5-4"
+    ],
+    "k_detected": [
+      "K1",
+      "K5",
+      "K2",
+      "K3",
+      "K4"
+    ],
+    "k_tested": [
+      "K1",
+      "K5",
+      "K2",
+      "K3",
+      "K4"
+    ],
+    "scope_detected": [
+      "src/app/api/tasks/bulk-create/route.ts",
+      "src/components/kanban/BulkCreateTasksModal.tsx",
+      "src/components/kanban/KanbanBoardClient.tsx",
+      "src/lib/validation.ts"
+    ],
+    "extra_k": 0,
+    "extra_scope": 0,
+    "claims_checked": 0,
+    "claims_total": 0,
+    "k_total": 5,
+    "k_proven": 1
+  },
+  "regression_scope": {
+    "gold_total": 0,
+    "gold_detected": [],
+    "gold_tested": [],
+    "registration_total": 0,
+    "registration_caught": [],
+    "impact_total": 0,
+    "impact_dispositioned": 0,
+    "misattributed": 0
+  },
+  "edge_perf_sec": {
+    "gold_total": 3,
+    "gold_detected": [
+      "B5-1",
+      "B5-2",
+      "B5-3"
+    ],
+    "gold_tested": [
+      "B5-1",
+      "B5-2",
+      "B5-3"
+    ],
+    "aspects_detected": [
+      "hostile-input-api",
+      "state-persistence"
+    ],
+    "aspects_tested": [
+      "hostile-input-api",
+      "state-persistence"
+    ],
+    "hostile_passed": 0,
+    "hostile_total": 0,
+    "aspects_triggered": 2,
+    "aspects_checked": 2
+  },
+  "findings_total": 4,
+  "findings_true": 4,
+  "minutes": 5.7,
+  "reruns_full": 0,
+  "interventions": 1
+}

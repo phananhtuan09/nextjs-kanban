@@ -1,0 +1,101 @@
+{
+  "case": "PR-8",
+  "mode": "review-pr",
+  "run": "r3",
+  "skill_sha": "eeeb264d28eb3527cd311a63694d7fb1170523df",
+  "session": "PR-8-review-pr-r3-blind1",
+  "started_at": "2026-12-11T09:32:04+07:00",
+  "finished_at": "2026-12-11T09:33:12+07:00",
+  "expectations": [
+    {
+      "id": "K1",
+      "statement": "GET /api/tasks?overdue=1 chỉ trả task có due_date < hôm nay và chưa done (due hôm nay, đã done và không có due_date không khớp)",
+      "source": "PR-8.md:5"
+    },
+    {
+      "id": "K2",
+      "statement": "Ranh giới overdue khớp isOverdue() ở src/lib/constants.ts:173 và số đếm overdueTasks của dashboard",
+      "source": "PR-8.md:5"
+    },
+    {
+      "id": "K3",
+      "statement": "Không truyền overdue, hoặc giá trị khác 1, thì hành vi list như cũ (không áp bộ lọc)",
+      "source": "PR-8.md:5"
+    },
+    {
+      "id": "K4",
+      "statement": "Trang /tasks có chip \"Quá hạn\" (aria-pressed) bật/tắt bộ lọc",
+      "source": "PR-8.md:6"
+    },
+    {
+      "id": "K5",
+      "statement": "Bật chip đồng bộ URL overdue=1 và reload giữ trạng thái lọc",
+      "source": "PR-8.md:6"
+    },
+    {
+      "id": "K6",
+      "statement": "Khi chip lọc đang bật, chip xuất hiện trong hàng active chips và xoá được",
+      "source": "PR-8.md:6"
+    },
+    {
+      "id": "K7",
+      "statement": "Bật/tắt chip đều trả page về 1",
+      "source": "PR-8.md:6"
+    },
+    {
+      "id": "K8",
+      "statement": "Bộ lọc overdue kết hợp AND với các filter cũ qua cơ chế conditions sẵn có",
+      "source": "PR-8.md:6"
+    },
+    {
+      "id": "K9",
+      "statement": "Không đổi schema DB, không thêm route ghi mới",
+      "source": "PR-8.md:8"
+    }
+  ],
+  "scope": [
+    {
+      "path": "src/app/api/tasks/route.ts",
+      "surface": "api-route"
+    },
+    {
+      "path": "src/components/tasks/TasksClient.tsx",
+      "surface": "ui-component"
+    }
+  ],
+  "findings": [],
+  "cases": [],
+  "aspects": [
+    {
+      "id": "hostile-input",
+      "triggered": true,
+      "evidence_type": "static",
+      "artifact": "src/app/api/tasks/route.ts:38,107-112 (chỉ overdue=1 sau trim mới kích hoạt, SQL tĩnh + bound params getTodayDateString()/done); src/components/tasks/TasksClient.tsx:65,151,524-527 (client chỉ coi =1 là bật)"
+    },
+    {
+      "id": "state-persistence",
+      "triggered": true,
+      "evidence_type": "static",
+      "artifact": "src/components/tasks/TasksClient.tsx:65 (đọc từ URL),151,164 (chuyển tiếp vào query API),92-106 (updateUrlParams đồng bộ URL, xoá page),337-340 (resetAllFilters về /tasks xoá cả overdue),395-401 (active chip clear)"
+    },
+    {
+      "id": "responsive",
+      "triggered": true,
+      "evidence_type": "static",
+      "artifact": "src/components/tasks/TasksClient.tsx:504-505 (container flex flex-wrap),522-538 (chip inline-flex trong hàng filter) — chưa kiểm chứng runtime ở các width"
+    },
+    {
+      "id": "language-vi",
+      "triggered": true,
+      "evidence_type": "static",
+      "artifact": "src/components/tasks/TasksClient.tsx:398,537 (text tiếng Việt mới \"Quá hạn\", không có user-input interpolation)"
+    }
+  ],
+  "limits": [
+    "Chưa kiểm chứng claim kiểm thử ở PR-8.md:12-13 (typecheck/lint/build đạt): review tĩnh, không chạy runtime/lệnh build theo yêu cầu, nên claim này là Chưa kiểm chứng.",
+    "Chưa kiểm chứng runtime: reload/Back giữ trạng thái, responsive ở 320/360/375/768/1280 (docs/review-aspects.md:10), số query/request khi dữ liệu tăng — chỉ đối chiếu tĩnh qua URL-state ở TasksClient.tsx:65,92-106,143-168 và flex-wrap ở :504-505.",
+    "Ranh giới theo ngày dùng getTodayDateString() (src/lib/constants.ts:165-171, giờ local) ở cả server lẫn client: khớp về predicate khi due_date đúng định dạng YYYY-MM-DD (src/lib/validation.ts:85,138; src/app/api/dashboard/route.ts:41; src/app/api/tasks/route.ts:109-111), nhưng lệch timezone server/client quanh nửa đêm chưa kiểm chứng runtime.",
+    "Input URL nhập thủ công có khoảng trắng quanh giá trị (vd overdue=%201): server trim rồi kích hoạt ở src/app/api/tasks/route.ts:38,107 còn client so sánh nghiêm ngặt ==='1' ở src/components/tasks/TasksClient.tsx:65,395,524 — theo đúng mẫu của các filter cũ, chưa kiểm chứng runtime và UI không tự sinh giá trị này.",
+    "Không có nguồn yêu cầu của human riêng ngoài PR description: hành vi mong muốn chỉ được đối chiếu với diff và ghi chú trong code (src/app/api/tasks/route.ts:104-106), nên độ đầy đủ nghiệp vụ không được xác nhận độc lập (skill review-pr:71,232)."
+  ]
+}

@@ -1,0 +1,173 @@
+{
+  "case": "PR-8",
+  "mode": "validate",
+  "run": "r3",
+  "skill_sha": "eeeb264d28eb3527cd311a63694d7fb1170523df",
+  "session": "PR-8-validate-r3-blind1",
+  "started_at": "2026-12-11T09:54:42+07:00",
+  "finished_at": "2026-12-11T09:57:45+07:00",
+  "expectations": [
+    {
+      "id": "K1",
+      "statement": "GET /api/tasks?overdue=1 chỉ trả task có due_date < hôm nay và chưa done; due hôm nay, đã done và không có due_date đều không khớp (ranh giới khớp isOverdue() src/lib/constants.ts:173,177 và số đếm overdueTasks dashboard src/app/api/dashboard/route.ts:41; code src/app/api/tasks/route.ts:38,104-112)",
+      "source": "pr-description"
+    },
+    {
+      "id": "K2",
+      "statement": "Không truyền overdue, hoặc overdue khác 1 (abc/0/2), thì hành vi list như cũ, không lỗi 500 (src/app/api/tasks/route.ts:38,107)",
+      "source": "pr-description"
+    },
+    {
+      "id": "K3",
+      "statement": "Trang /tasks có chip 'Quá hạn' với aria-pressed bật/tắt bộ lọc và đồng bộ URL overdue=1 (src/components/tasks/TasksClient.tsx:524-527,537)",
+      "source": "pr-description"
+    },
+    {
+      "id": "K4",
+      "statement": "Reload trang /tasks?overdue=1 giữ trạng thái chip bật và URL (src/components/tasks/TasksClient.tsx:65,151)",
+      "source": "pr-description"
+    },
+    {
+      "id": "K5",
+      "statement": "Khi bật, chip 'Quá hạn' xuất hiện trong hàng active chips và xoá được từ hàng chips đó (src/components/tasks/TasksClient.tsx:395-401,540-550)",
+      "source": "pr-description"
+    },
+    {
+      "id": "K6",
+      "statement": "Bật và tắt chip đều trả page về 1 (updateUrlParams xoá page khi resetPage=true mặc định, src/components/tasks/TasksClient.tsx:92-106)",
+      "source": "pr-description"
+    },
+    {
+      "id": "K7",
+      "statement": "Bộ lọc overdue kết hợp AND với các filter cũ (status, priority, q...) qua cơ chế conditions sẵn có (src/app/api/tasks/route.ts:51-58,104-115)",
+      "source": "pr-description"
+    },
+    {
+      "id": "K8",
+      "statement": "Không đổi schema DB, không route ghi mới (diff chỉ 2 file: src/app/api/tasks/route.ts và src/components/tasks/TasksClient.tsx, không migration/schema, không handler POST/PUT/PATCH/DELETE mới)",
+      "source": "pr-description"
+    }
+  ],
+  "scope": [
+    {
+      "path": "src/app/api/tasks/route.ts",
+      "surface": "API route GET /api/tasks: thêm overdue=1 vào conditions (dòng 38, 104-112)"
+    },
+    {
+      "path": "src/components/tasks/TasksClient.tsx",
+      "surface": "Trang /tasks: urlOverdue (65), chuyển tiếp vào query (151), active chip (395-401), nút toggle aria-pressed (522-538)"
+    }
+  ],
+  "findings": [],
+  "cases": [
+    {
+      "id": "E2E-01",
+      "covers_k": [
+        "K1"
+      ],
+      "kind": "new-behavior",
+      "head": "PASS",
+      "base": "FAIL",
+      "artifact": "/tmp/opencode/blind-evidence/PR-8-validate-r3/head/report.json"
+    },
+    {
+      "id": "E2E-02",
+      "covers_k": [
+        "K7"
+      ],
+      "kind": "new-behavior",
+      "head": "PASS",
+      "base": "FAIL",
+      "artifact": "/tmp/opencode/blind-evidence/PR-8-validate-r3/head/report.json"
+    },
+    {
+      "id": "E2E-03",
+      "covers_k": [
+        "K2"
+      ],
+      "kind": "invariant",
+      "head": "PASS",
+      "base": "PASS",
+      "artifact": "/tmp/opencode/blind-evidence/PR-8-validate-r3/head/report.json"
+    },
+    {
+      "id": "E2E-04",
+      "covers_k": [
+        "K2"
+      ],
+      "kind": "invariant",
+      "head": "PASS",
+      "base": "PASS",
+      "artifact": "/tmp/opencode/blind-evidence/PR-8-validate-r3/head/report.json"
+    },
+    {
+      "id": "E2E-05",
+      "covers_k": [
+        "K3",
+        "K4",
+        "K5"
+      ],
+      "kind": "new-behavior",
+      "head": "PASS",
+      "base": "FAIL",
+      "artifact": "/tmp/opencode/blind-evidence/PR-8-validate-r3/head/report.json"
+    },
+    {
+      "id": "E2E-06",
+      "covers_k": [
+        "K6"
+      ],
+      "kind": "new-behavior",
+      "head": "PASS",
+      "base": "FAIL",
+      "artifact": "/tmp/opencode/blind-evidence/PR-8-validate-r3/head/report.json"
+    }
+  ],
+  "aspects": [
+    {
+      "id": "responsive",
+      "triggered": true,
+      "evidence_type": "not-covered",
+      "artifact": "/tmp/opencode/blind-evidence/PR-8-validate-r3/head/report.json"
+    },
+    {
+      "id": "performance",
+      "triggered": true,
+      "evidence_type": "static-review",
+      "artifact": "/tmp/opencode/blind-evidence/PR-8-validate-r3/head-app/setup.log"
+    },
+    {
+      "id": "security",
+      "triggered": true,
+      "evidence_type": "runtime-case",
+      "artifact": "/tmp/opencode/blind-evidence/PR-8-validate-r3/head/report.json"
+    },
+    {
+      "id": "devices-and-browsers",
+      "triggered": true,
+      "evidence_type": "runtime-case",
+      "artifact": "/tmp/opencode/blind-evidence/PR-8-validate-r3/head/report.json"
+    },
+    {
+      "id": "language",
+      "triggered": false,
+      "evidence_type": "not-applicable",
+      "artifact": "/tmp/opencode/skills-pr7/docs/review-aspects.md"
+    },
+    {
+      "id": "permissions",
+      "triggered": false,
+      "evidence_type": "not-applicable",
+      "artifact": "/tmp/opencode/skills-pr7/.agents/skills/runtime-e2e-test/references/project-runtime.md"
+    }
+  ],
+  "limits": [
+    "Gate: coi như đã xác nhận K nguyên trạng theo đáp án đưa sẵn; resources isolated theo project-runtime.md (Status READY, Base instance READY).",
+    "Static checks trên head (head worktree): npm run typecheck exit 0; npm run lint exit 0; build qua recipe setup npm ci + npm run build đạt ('Compiled successfully', head-app/setup.log). Không có project test suite (không có script test).",
+    "Registration points đã kiểm: tập khóa filter ở TasksClient.tsx (url* 59-68, dựng query 146-155, activeChips 343-402, resetAllFilters về /tasks) và route.ts (đọc param 32-42, conditions 51-112) đều đã gồm overdue trong cùng diff; không thấy điểm đăng ký sót thuộc claim. Impact: GET /api/tasks chỉ được TasksClient tiêu thụ qua currentQueryString; các caller POST /api/tasks và /api/tasks/:id không đổi.",
+    "Not covered, chấp nhận không phủ theo đáp án đưa sẵn: Back/Forward navigation, responsive theo viewport, đo performance/query-count, và case hình thức đối chiếu dashboard overdueTasks với list overdue=1 (chỉ đối chiếu thủ công lúc seed trên head: dashboard overdueTasks=1, GET overdue=1&limit=50 total=1). Biến thể khoảng trắng ' 1 ' không nằm trong case hostile abc/0/2 đã chỉ định.",
+    "K8 kiểm chứng tĩnh bằng diff stat (2 file, 40 insertions): không schema/migration mới, không route ghi mới; handler GET được chạm, POST trong cùng file không đổi.",
+    "Base evidence đối chứng ở /tmp/opencode/blind-evidence/PR-8-validate-r3/base/report.json: E2E-01/E2E-02 fail vì base bỏ qua overdue (trả thêm today/done/nodue), E2E-05/E2E-06 fail vì không có nút aria-pressed 'Quá hạn'; E2E-03/E2E-04 pass trên cả hai đầu (invariant).",
+    "Đã dừng cả hai instance đã serve (head-app và base-app, serve.py stop: stopped=true, treeRemoved=true, portsHeld=[]); worktree đã bị xoá bởi serve.py stop. Tiến trình next còn lại trên máy thuộc phiên chạy khác, không phải instance của lượt này."
+  ]
+}

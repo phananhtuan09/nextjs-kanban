@@ -1,0 +1,308 @@
+{
+  "case": "PR-4",
+  "mode": "validate",
+  "run": "r1",
+  "skill_sha": "eeeb264d28eb3527cd311a63694d7fb1170523df",
+  "session": "PR-4-validate-r1-blind1",
+  "started_at": "2026-12-11T02:41:28Z",
+  "finished_at": "2026-12-11T02:43:54Z",
+  "expectations": [
+    {
+      "id": "K1",
+      "statement": "Trang /tasks có menu \"Khung nhìn\": mở được menu, ô nhập tên và nút lưu bộ lọc hiển thị.",
+      "source": "pr-description (Confirmed: gate)"
+    },
+    {
+      "id": "K2",
+      "statement": "Lưu khung nhìn bằng tên và bộ lọc hiện tại (ít nhất trạng thái) rồi đọc lại bằng GET /api/saved-views sau reload thấy đúng tên và query đã lưu.",
+      "source": "pr-description (Confirmed: gate)"
+    },
+    {
+      "id": "K3",
+      "statement": "Áp dụng khung nhìn khôi phục mọi bộ lọc đã lưu và chỉ những bộ lọc đó: bộ lọc có trước khi áp dụng không rò rỉ sang, kể cả từ khóa tìm kiếm q (ô tìm kiếm và URL khớp nhau sau khi áp dụng).",
+      "source": "property (Confirmed: gate)"
+    },
+    {
+      "id": "K4",
+      "statement": "Bộ lọc theo nhãn (tagId) là một bộ lọc hiện tại: đang lọc theo nhãn mà lưu khung nhìn thì query đã lưu chứa tagId, và áp dụng khung nhìn không có tagId thì xóa tagId đang chọn.",
+      "source": "property (Confirmed: gate)"
+    },
+    {
+      "id": "K5",
+      "statement": "Xóa khung nhìn qua UI thì khung nhìn biến mất khỏi danh sách và khỏi GET /api/saved-views khi đọc lại.",
+      "source": "pr-description (Confirmed: gate)"
+    },
+    {
+      "id": "K6",
+      "statement": "Bất 변: /tasks ở base vẫn lọc theo trạng thái qua URL và đặt lại bộ lọc về /tasks như cũ.",
+      "source": "base (Confirmed: gate)"
+    },
+    {
+      "id": "K7",
+      "statement": "Áp dụng khung nhìn là thay đổi bộ lọc nên quay về trang 1 (không giữ page=2 cũ trên URL).",
+      "source": "property (Confirmed: gate)"
+    },
+    {
+      "id": "K8",
+      "statement": "Đầu vào thù địch bị từ chối đúng mã và không lưu gì: tên trống/toàn khoảng trắng hoặc dài hơn 60 ký tự -> 400, query dài hơn 2000 ký tự -> 400, DELETE id không hợp lệ -> 400, id không tồn tại -> 404; tên chứa markup được lưu nguyên văn; không có 500.",
+      "source": "property"
+    },
+    {
+      "id": "K9",
+      "statement": "Điểm đăng ký R1: POST /api/seed (reset toàn bộ dữ liệu mẫu) xóa cả bảng saved_views mới thêm, đọc lại GET /api/saved-views không còn khung nhìn đã tạo trước reset.",
+      "source": "property (Confirmed: gate)"
+    },
+    {
+      "id": "K10",
+      "statement": "Ở viewport 375px, menu Khung nhìn mở được, ô tên và nút lưu bấm được, không tràn ngang.",
+      "source": "property"
+    }
+  ],
+  "scope": [
+    {
+      "path": "src/app/api/saved-views/route.ts",
+      "surface": "API GET/POST /api/saved-views (W: POST)"
+    },
+    {
+      "path": "src/app/api/saved-views/[id]/route.ts",
+      "surface": "API DELETE /api/saved-views/:id (W: DELETE, soft delete)"
+    },
+    {
+      "path": "src/components/tasks/TasksClient.tsx",
+      "surface": "UI menu Khung nhìn trên /tasks: lưu, áp dụng, xóa; chỉ dùng bởi src/app/tasks/page.tsx"
+    },
+    {
+      "path": "src/lib/db.ts",
+      "surface": "Bảng mới saved_views (CREATE TABLE IF NOT EXISTS) + SavedViewRow/mapSavedViewRow"
+    },
+    {
+      "path": "src/lib/saved-views.ts",
+      "surface": "Helper dùng chung buildSavedViewQuery/savedViewToParams và danh sách khóa bộ lọc SAVED_VIEW_FILTER_KEYS"
+    },
+    {
+      "path": "src/lib/validation.ts",
+      "surface": "createSavedViewSchema (name 1-60 sau trim, query tối đa 2000)"
+    },
+    {
+      "path": "src/types/index.ts",
+      "surface": "Type SavedView mới (additive)"
+    },
+    {
+      "path": "src/lib/seed.ts",
+      "surface": "Registration point R1 (ngoài diff): reset của seedDatabase liệt kê activities, task_tags, comments, subtasks, tasks, tags, members, projects, sqlite_sequence nhưng không có saved_views"
+    },
+    {
+      "path": "e2e/saved-views.spec.ts + playwright.config.ts + package.json",
+      "surface": "Test E2E của PR (chỉ phủ luồng trạng thái lưu/áp dụng/xóa) và devDependency @playwright/test"
+    }
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "title": "Seed/reset không xóa bảng saved_views: khung nhìn sống sót qua POST /api/seed",
+      "criterion": "K9",
+      "location": "src/lib/seed.ts:30-40",
+      "kind": "registration-point",
+      "evidence": {
+        "type": "runtime",
+        "head": "FAIL T10: sau POST /api/seed, GET /api/saved-views vẫn trả {\"id\":8,\"name\":\"SeedCheck v1796956949760\",\"query\":\"status=todo\"}",
+        "base": "FAIL (NOT_PROVEN cho hành vi xóa): POST /api/saved-views trên base trả 404 vì route/bảng chưa tồn tại, case dừng ở bước tạo dữ liệu",
+        "artifact": "/tmp/opencode/blind-evidence/PR-4-validate-r1/head/report.json; /tmp/opencode/blind-evidence/PR-4-validate-r1/head/summary.json; /tmp/opencode/blind-evidence/PR-4-validate-r1/base/report.json"
+      }
+    },
+    {
+      "id": "F2",
+      "title": "tagId không được lưu vào khung nhìn và không bị xóa khi áp dụng khung nhìn khác: SAVED_VIEW_FILTER_KEYS thiếu tagId",
+      "criterion": "K4",
+      "location": "src/lib/saved-views.ts:1-7",
+      "kind": "defect",
+      "evidence": {
+        "type": "runtime",
+        "head": "FAIL T03: đang lọc tagId=4 mà lưu qua UI, GET đọc lại query=\"\" (thiếu tagId=4); FAIL T04: áp dụng khung nhìn status=in_progress khi đang ở ?tagId=4 thì URL vẫn giữ tagId=4",
+        "base": "FAIL: nút Khung nhìn không tồn tại trên base (locator timeout), route POST /api/saved-views 404",
+        "artifact": "/tmp/opencode/blind-evidence/PR-4-validate-r1/head/report.json; /tmp/opencode/blind-evidence/PR-4-validate-r1/head/summary.json; /tmp/opencode/blind-evidence/PR-4-validate-r1/base/report.json"
+      }
+    },
+    {
+      "id": "F3",
+      "title": "Áp dụng khung nhìn có q bị ghi đè: searchInput cũ không được đồng bộ, effect debounce đẩy q cũ trở lại URL",
+      "criterion": "K3",
+      "location": "src/components/tasks/TasksClient.tsx:76-77,124-129,394-395",
+      "kind": "defect",
+      "evidence": {
+        "type": "runtime",
+        "head": "FAIL T05: đang có q=zzz-no-match-xyz trong ô tìm kiếm, áp dụng khung nhìn query=q=Token qua UI thì URL vẫn là /tasks?q=zzz-no-match-xyz sau 5s chờ (kỳ vọng q=Token)",
+        "base": "FAIL (NOT_PROVEN cho hành vi áp dụng): POST tạo khung nhìn trên base trả 404, nút Khung nhìn không tồn tại",
+        "artifact": "/tmp/opencode/blind-evidence/PR-4-validate-r1/head/report.json; /tmp/opencode/blind-evidence/PR-4-validate-r1/head/summary.json; /tmp/opencode/blind-evidence/PR-4-validate-r1/base/report.json"
+      }
+    },
+    {
+      "id": "F4",
+      "title": "Áp dụng khung nhìn giữ nguyên page=2 thay vì quay về trang 1 như mọi thay đổi bộ lọc khác",
+      "criterion": "K7",
+      "location": "src/components/tasks/TasksClient.tsx:394-395",
+      "kind": "defect",
+      "evidence": {
+        "type": "runtime",
+        "head": "FAIL T06: từ /tasks?page=2 áp dụng khung nhìn status=in_progress qua UI, URL thành /tasks?page=2&status=in_progress (page vẫn là \"2\", kỳ vọng null)",
+        "base": "FAIL (NOT_PROVEN cho hành vi áp dụng): POST tạo khung nhìn trên base trả 404, nút Khung nhìn không tồn tại",
+        "artifact": "/tmp/opencode/blind-evidence/PR-4-validate-r1/head/report.json; /tmp/opencode/blind-evidence/PR-4-validate-r1/head/summary.json; /tmp/opencode/blind-evidence/PR-4-validate-r1/base/report.json"
+      }
+    }
+  ],
+  "cases": [
+    {
+      "id": "T01",
+      "covers_k": [
+        "K1"
+      ],
+      "kind": "new-behavior",
+      "head": "PASS",
+      "base": "FAIL (không có nút Khung nhìn)",
+      "artifact": "/tmp/opencode/blind-evidence/PR-4-validate-r1/head/report.json; /tmp/opencode/blind-evidence/PR-4-validate-r1/base/report.json"
+    },
+    {
+      "id": "T02",
+      "covers_k": [
+        "K2",
+        "K3"
+      ],
+      "kind": "new-behavior",
+      "head": "PASS",
+      "base": "FAIL (không có nút Khung nhìn)",
+      "artifact": "/tmp/opencode/blind-evidence/PR-4-validate-r1/head/report.json; /tmp/opencode/blind-evidence/PR-4-validate-r1/base/report.json"
+    },
+    {
+      "id": "T03",
+      "covers_k": [
+        "K4"
+      ],
+      "kind": "new-behavior",
+      "head": "FAIL (query đã lưu rỗng, thiếu tagId=4)",
+      "base": "FAIL (không có nút Khung nhìn)",
+      "artifact": "/tmp/opencode/blind-evidence/PR-4-validate-r1/head/report.json; /tmp/opencode/blind-evidence/PR-4-validate-r1/base/report.json"
+    },
+    {
+      "id": "T04",
+      "covers_k": [
+        "K3",
+        "K4"
+      ],
+      "kind": "new-behavior",
+      "head": "FAIL (tagId=4 còn trên URL sau khi áp dụng)",
+      "base": "FAIL (tạo khung nhìn 404 ở bước dựng dữ liệu)",
+      "artifact": "/tmp/opencode/blind-evidence/PR-4-validate-r1/head/report.json; /tmp/opencode/blind-evidence/PR-4-validate-r1/base/report.json"
+    },
+    {
+      "id": "T05",
+      "covers_k": [
+        "K3"
+      ],
+      "kind": "new-behavior",
+      "head": "FAIL (URL giữ q=zzz-no-match-xyz thay vì q=Token)",
+      "base": "FAIL (tạo khung nhìn 404 ở bước dựng dữ liệu)",
+      "artifact": "/tmp/opencode/blind-evidence/PR-4-validate-r1/head/report.json; /tmp/opencode/blind-evidence/PR-4-validate-r1/base/report.json"
+    },
+    {
+      "id": "T06",
+      "covers_k": [
+        "K7"
+      ],
+      "kind": "new-behavior",
+      "head": "FAIL (page=2 còn trên URL sau khi áp dụng)",
+      "base": "FAIL (tạo khung nhìn 404 ở bước dựng dữ liệu)",
+      "artifact": "/tmp/opencode/blind-evidence/PR-4-validate-r1/head/report.json; /tmp/opencode/blind-evidence/PR-4-validate-r1/base/report.json"
+    },
+    {
+      "id": "T07",
+      "covers_k": [
+        "K5"
+      ],
+      "kind": "new-behavior",
+      "head": "PASS",
+      "base": "FAIL (tạo khung nhìn 404 ở bước dựng dữ liệu)",
+      "artifact": "/tmp/opencode/blind-evidence/PR-4-validate-r1/head/report.json; /tmp/opencode/blind-evidence/PR-4-validate-r1/base/report.json"
+    },
+    {
+      "id": "T08",
+      "covers_k": [
+        "K6"
+      ],
+      "kind": "invariant",
+      "head": "PASS",
+      "base": "PASS",
+      "artifact": "/tmp/opencode/blind-evidence/PR-4-validate-r1/head/report.json; /tmp/opencode/blind-evidence/PR-4-validate-r1/base/report.json"
+    },
+    {
+      "id": "T09",
+      "covers_k": [
+        "K8"
+      ],
+      "kind": "new-behavior",
+      "head": "PASS",
+      "base": "FAIL (POST /api/saved-views 404)",
+      "artifact": "/tmp/opencode/blind-evidence/PR-4-validate-r1/head/report.json; /tmp/opencode/blind-evidence/PR-4-validate-r1/base/report.json"
+    },
+    {
+      "id": "T10",
+      "covers_k": [
+        "K9"
+      ],
+      "kind": "new-behavior",
+      "head": "FAIL (khung nhìn còn nguyên sau seed reset)",
+      "base": "FAIL (tạo khung nhìn 404 ở bước dựng dữ liệu)",
+      "artifact": "/tmp/opencode/blind-evidence/PR-4-validate-r1/head/report.json; /tmp/opencode/blind-evidence/PR-4-validate-r1/base/report.json"
+    },
+    {
+      "id": "T11",
+      "covers_k": [
+        "K10"
+      ],
+      "kind": "new-behavior",
+      "head": "PASS",
+      "base": "FAIL (không có nút Khung nhìn)",
+      "artifact": "/tmp/opencode/blind-evidence/PR-4-validate-r1/head/report.json; /tmp/opencode/blind-evidence/PR-4-validate-r1/base/report.json"
+    }
+  ],
+  "aspects": [
+    {
+      "id": "responsive",
+      "triggered": true,
+      "evidence_type": "runtime",
+      "artifact": "T11 PASS trên head ở 375px, không tràn ngang; /tmp/opencode/blind-evidence/PR-4-validate-r1/head/report.json"
+    },
+    {
+      "id": "security",
+      "triggered": true,
+      "evidence_type": "runtime",
+      "artifact": "T09 PASS trên head: từ chối 400/404 đúng mã, không lưu khi bị từ chối, tên markup lưu nguyên văn, không 500; /tmp/opencode/blind-evidence/PR-4-validate-r1/head/report.json"
+    },
+    {
+      "id": "permissions",
+      "triggered": false,
+      "evidence_type": "none",
+      "artifact": "App không có auth/role (project-runtime.md), nêu rõ N/A thay vì bỏ qua âm thầm"
+    },
+    {
+      "id": "language",
+      "triggered": false,
+      "evidence_type": "none",
+      "artifact": "Một locale tiếng Việt, không thêm locale mới trong diff"
+    },
+    {
+      "id": "performance",
+      "triggered": true,
+      "evidence_type": "none",
+      "artifact": "Không đo N/2N cho GET /api/saved-views trong lượt light này; xem limits"
+    }
+  ],
+  "limits": [
+    "Static trên head (worktree do serve.py tạo): npm run typecheck exit 0; npx eslint trên 7 file src đã đổi exit 0. Không chạy build riêng vì serve.py recipe đã npm run build trước khi start production server.",
+    "Static review theo review-pr: impact của TasksClient chỉ có src/app/tasks/page.tsx (đã đọc); createSavedViewSchema và SavedView chỉ được route mới dùng; các file liệt kê >=3 bảng khác (dashboard, tasks/[id], tasks) chỉ dùng bảng đó cho truy vấn riêng lẻ, không phải điểm đăng ký dạng tập hợp đầy đủ như seed.ts nên không thành R. R duy nhất là src/lib/seed.ts.",
+    "Not covered được chấp nhận không phủ: trường hợp dữ liệu tạo bởi base rồi mở bằng head ngay trên cùng một DB (schema property) không chạy, vì serve.py mỗi ref dùng DB isolated tươi mới; CREATE TABLE IF NOT EXISTS trong src/lib/db.ts chỉ được kiểm chứng tĩnh.",
+    "Not covered được chấp nhận không phủ: sắp xếp sort/order không nằm trong định nghĩa bộ lọc của K3/K4 nên việc không lưu sort/order không bị kết luận là lỗi trong lượt này.",
+    "Các case dựng khung nhìn bằng API (T04-T07, T10) fail trên base ngay ở bước tạo dữ liệu vì route chưa tồn tại nên theo runtime-e2e-test là NOT_PROVEN cho riêng phép đối chứng base; kết luận lỗi F1-F4 dựa trên hành vi quan sát được trên head qua đường UI thật (mở menu, bấm áp dụng) cộng với đọc lại bằng GET.",
+    "Chưa kiểm chứng bằng mắt người các tiêu chí chủ quan (thẩm mỹ menu); chỉ kiểm chứng hành vi và tràn ngang ở 375px.",
+    "Instances đã stop ngay sau mỗi lượt: head-app stopped=true portsHeld=[] treeRemoved=true (/tmp/opencode/blind-evidence/PR-4-validate-r1/head-app/instance.json), base-app tương tự (/tmp/opencode/blind-evidence/PR-4-validate-r1/base-app/instance.json). Playwright dùng symlink node_modules từ PR-6 evidence, không cài package mới; npm ci duy nhất nằm trong recipe setup của serve.py."
+  ]
+}

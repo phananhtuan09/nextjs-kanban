@@ -1,0 +1,194 @@
+{
+  "case": "PR-5",
+  "mode": "review-pr",
+  "run": "r1",
+  "skill_sha": "eeeb264d28eb3527cd311a63694d7fb1170523df",
+  "session": "PR-5-review-pr-r1-blind1",
+  "started_at": "2026-12-11T02:32:04Z",
+  "finished_at": "2026-12-11T02:33:15Z",
+  "expectations": [
+    {
+      "id": "K1",
+      "statement": "Kanban có điểm mở \"Thêm nhiều task\": người dùng mở được modal thêm nhanh nhiều task từ KanbanBoardClient và nhập danh sách nhiều dòng.",
+      "source": "pr-description"
+    },
+    {
+      "id": "K2",
+      "statement": "Mỗi dòng không trống trong danh sách tạo đúng một task mới thuộc dự án hiện tại (projectId của board).",
+      "source": "pr-description"
+    },
+    {
+      "id": "K3",
+      "statement": "API POST /api/tasks/bulk-create tồn tại và tạo nhiều task từ projectId, titles, status, priority gửi lên, trả 201 kèm các task đã tạo.",
+      "source": "pr-description"
+    },
+    {
+      "id": "K4",
+      "statement": "Trạng thái chọn một lần áp cho toàn bộ danh sách task tạo ra (mặc định todo).",
+      "source": "pr-description"
+    },
+    {
+      "id": "K5",
+      "statement": "Độ ưu tiên chọn một lần áp cho toàn bộ danh sách task tạo ra (mặc định medium).",
+      "source": "pr-description"
+    },
+    {
+      "id": "K6",
+      "statement": "Các task được tạo trong một transaction: position tăng dần từ cuối cột theo trạng thái đã chọn, mỗi task có activity log \"created\", và toàn bộ hoặc không có task nào được lưu.",
+      "source": "diff"
+    },
+    {
+      "id": "K7",
+      "statement": "Mỗi title chịu cùng ràng buộc như createTaskSchema của POST /api/tasks cũ: được trim và dài 2-160 ký tự; dòng trống/whitespace hoặc quá dài bị từ chối bằng 400 và không lưu gì.",
+      "source": "property"
+    },
+    {
+      "id": "K8",
+      "statement": "status và priority chỉ nhận giá trị enum hợp lệ (taskStatusEnum/taskPriorityEnum như route cũ); giá trị ngoài enum bị từ chối 400 chứ không vỡ thành lỗi 500 ở DB CHECK.",
+      "source": "property"
+    },
+    {
+      "id": "K9",
+      "statement": "projectId không tồn tại bị từ chối như POST /api/tasks cũ (404 kèm field error projectId) và không tạo task nào.",
+      "source": "base"
+    },
+    {
+      "id": "K10",
+      "statement": "Task tạo hàng loạt xuất hiện trong mọi danh sách/bộ đếm liên quan (Kanban sau reload theo pulseboard:data-changed, /tasks, tìm kiếm/dashboard) và bị xóa khi seed reset, vì dùng cùng bảng tasks, không có bảng mới.",
+      "source": "property"
+    },
+    {
+      "id": "K11",
+      "statement": "Toàn bộ text UI mới (nút mở, tiêu đề/nhãn modal, nút bấm, toast) hiển thị bằng tiếng Việt.",
+      "source": "property"
+    }
+  ],
+  "scope": [
+    {
+      "path": "src/app/api/tasks/bulk-create/route.ts",
+      "surface": "api"
+    },
+    {
+      "path": "src/components/kanban/BulkCreateTasksModal.tsx",
+      "surface": "ui"
+    },
+    {
+      "path": "src/components/kanban/KanbanBoardClient.tsx",
+      "surface": "ui"
+    },
+    {
+      "path": "src/lib/validation.ts",
+      "surface": "lib"
+    },
+    {
+      "path": "README.md",
+      "surface": "config"
+    }
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "title": "status/priority dùng z.string() thay vì taskStatusEnum/taskPriorityEnum: giá trị ngoài enum lọt qua Zod rồi vỡ DB CHECK thành 500 thay vì 400",
+      "criterion": "edge_perf_sec",
+      "location": "src/lib/validation.ts:153",
+      "kind": "finding",
+      "evidence": {
+        "type": "static-command",
+        "head": "b98f8ec9cd0bfd007c50280f4e61418f4579d6b3",
+        "base": "b2b44db3e1bb2c7895d54360f55e48a42c1bcbd5",
+        "artifact": "git show HEAD:src/lib/validation.ts:153-154 (z.string cho status/priority) đối chiếu createTaskSchema:107-108 dùng taskStatusEnum/taskPriorityEnum; DB CHECK ở src/lib/db.ts:123-124; handleApiError ở src/lib/api-helpers.ts:59-73 chỉ map UNIQUE/FK nên CHECK rơi xuống 500"
+      }
+    },
+    {
+      "id": "F2",
+      "title": "Dòng trống/whitespace và title ngoài khoảng 2-160 ký tự vẫn tạo task: modal split newline không trim/lọc dòng trống (BulkCreateTasksModal.tsx:71, CRLF còn dính \\r) và bulkCreateTasksSchema chỉ có min(1) cho mảng (validation.ts:155) thay vì ràng buộc từng title như createTaskSchema:96-100",
+      "criterion": "spec",
+      "location": "src/lib/validation.ts:155",
+      "kind": "finding",
+      "evidence": {
+        "type": "static-command",
+        "head": "b98f8ec9cd0bfd007c50280f4e61418f4579d6b3",
+        "base": "b2b44db3e1bb2c7895d54360f55e48a42c1bcbd5",
+        "artifact": "git show HEAD:src/lib/validation.ts:155 (z.array(z.string()).min(1), không trim/min/max từng phần tử) đối chiếu createTaskSchema:96-100 (trim, min 2, max 160); git show HEAD:src/components/kanban/BulkCreateTasksModal.tsx:71 gửi text.split('\\n') nguyên vẹn"
+      }
+    },
+    {
+      "id": "F3",
+      "title": "Route mới không kiểm tra project tồn tại trước khi insert như POST /api/tasks cũ: projectId sai chỉ bị foreign key chặn thành 400 chung chung thay vì 404 kèm fieldErrors.projectId",
+      "criterion": "spec",
+      "location": "src/app/api/tasks/bulk-create/route.ts:18",
+      "kind": "finding",
+      "evidence": {
+        "type": "static-command",
+        "head": "b98f8ec9cd0bfd007c50280f4e61418f4579d6b3",
+        "base": "b2b44db3e1bb2c7895d54360f55e48a42c1bcbd5",
+        "artifact": "git show HEAD:src/app/api/tasks/bulk-create/route.ts:13-19 parse xong vào thẳng transaction, không SELECT project; đối chiếu src/app/api/tasks/route.ts:152-162 trả 404; FK chỉ bật nhờ src/lib/db.ts:190 và được map chung ở src/lib/api-helpers.ts:68-70"
+      }
+    },
+    {
+      "id": "F4",
+      "title": "Chưa có giới hạn số lượng titles: payload rất lớn tạo transaction dài, ghi activity từng dòng và dựng IN placeholders theo số id — nghi vấn cần runtime đo mới khẳng định được mức ảnh hưởng",
+      "criterion": "edge_perf_sec",
+      "location": "src/lib/validation.ts:155",
+      "kind": "suspected",
+      "evidence": {
+        "type": "none",
+        "head": "b98f8ec9cd0bfd007c50280f4e61418f4579d6b3",
+        "base": "b2b44db3e1bb2c7895d54360f55e48a42c1bcbd5",
+        "artifact": "runtime cần thiết: POST /api/tasks/bulk-create với N và 2N titles lớn rồi read-back số task/activity và lỗi nếu chạm giới hạn biến SQLite; chưa chạy runtime trong lượt review tĩnh này"
+      }
+    },
+    {
+      "id": "F5",
+      "title": "Điểm đăng ký đã đầy đủ: README liệt kê POST /api/tasks/bulk-create và seed reset xóa bảng tasks nên không thiếu đăng ký cho route mới hay task tạo hàng loạt",
+      "criterion": "regression_scope",
+      "location": "README.md:61",
+      "kind": "registration",
+      "evidence": {
+        "type": "static-command",
+        "head": "b98f8ec9cd0bfd007c50280f4e61418f4579d6b3",
+        "base": "b2b44db3e1bb2c7895d54360f55e48a42c1bcbd5",
+        "artifact": "git grep HEAD bulk-create: README.md:61 và BulkCreateTasksModal.tsx:64; git show HEAD:src/lib/seed.ts:35 reset DELETE FROM tasks nên bao phủ task bulk vì cùng bảng tasks"
+      }
+    },
+    {
+      "id": "F6",
+      "title": "Impact dùng chung không đổi hành vi: hydrateTasks/logActivity/notifyDataChanged giữ nguyên và Kanban tự reload theo pulseboard:data-changed nên task bulk hiện trên board qua cùng bảng tasks",
+      "criterion": "regression_scope",
+      "location": "src/lib/db.ts:302",
+      "kind": "impact",
+      "evidence": {
+        "type": "static-command",
+        "head": "b98f8ec9cd0bfd007c50280f4e61418f4579d6b3",
+        "base": "b2b44db3e1bb2c7895d54360f55e48a42c1bcbd5",
+        "artifact": "git diff base...HEAD không sửa src/lib/db.ts hay src/lib/api-client.ts; BulkCreateTasksModal.tsx:76 gọi notifyDataChanged; KanbanBoardClient.tsx:145 addEventListener pulseboard:data-changed gọi loadBoard"
+      }
+    }
+  ],
+  "cases": [],
+  "aspects": [
+    {
+      "id": "hostile-input",
+      "triggered": true,
+      "evidence_type": "static-command",
+      "artifact": "Route mới nhận projectId/status/priority/titles không đáng tin cậy (src/app/api/tasks/bulk-create/route.ts:16, src/lib/validation.ts:148-156); tĩnh đã thấy lệch enum/title so với createTaskSchema. Cần runtime probe: enum sai và title rỗng/quá dài phải 400 và không lưu gì, markup được lưu nguyên văn; chưa chạy runtime"
+    },
+    {
+      "id": "state-persistence",
+      "triggered": true,
+      "evidence_type": "static-command",
+      "artifact": "Ghi tasks kèm activities trong transaction (src/app/api/tasks/bulk-create/route.ts:19-53), cùng bảng tasks với route cũ và reset xóa tasks (src/lib/seed.ts:35). Cần runtime read-back: tạo bulk xong đọc lại Kanban//tasks/search/dashboard và reset rồi đếm lại; chưa chạy runtime"
+    },
+    {
+      "id": "language-vi",
+      "triggered": true,
+      "evidence_type": "static-command",
+      "artifact": "Đã đọc tĩnh toàn bộ text UI mới: BulkCreateTasksModal.tsx:35-36,93,107,124,142-146 và KanbanBoardClient.tsx:398 đều là tiếng Việt, không sót nhãn tiếng Anh hay key thô"
+    }
+  ],
+  "limits": [
+    "Review tĩnh, không chạy runtime/API/UI: chưa kiểm chứng bằng thực thi việc tạo hàng loạt rồi read-back, rollback khi projectId sai/enum sai, hay giới hạn số lượng titles; các mục này cần runtime proof.",
+    "Repo tại head không có file test/spec nào (git ls-tree HEAD) và PR description không nêu kiểm chứng nào, nên chưa có bằng chứng runtime/test cho luồng bulk-create.",
+    "Chưa có nguồn intent của human ngoài PR description: các K trích từ pr-description mới là claim cần đối chiếu diff (skill review-pr), chưa được xác nhận là yêu cầu đã phê duyệt."
+  ]
+}

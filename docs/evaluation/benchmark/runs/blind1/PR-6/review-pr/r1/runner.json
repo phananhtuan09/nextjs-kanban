@@ -1,0 +1,101 @@
+{
+  "case": "PR-6",
+  "mode": "review-pr",
+  "run": "r1",
+  "skill_sha": "eeeb264d28eb3527cd311a63694d7fb1170523df",
+  "session": "PR-6-review-pr-r1-blind1",
+  "started_at": "2026-12-11T09:32:03+07:00",
+  "finished_at": "2026-12-11T09:32:50+07:00",
+  "expectations": [
+    {
+      "id": "K1",
+      "statement": "Thêm lựa chọn mật độ hiển thị cho bảng /tasks với nút chọn ba mức: Thoáng, Cân bằng, Gọn",
+      "source": "/tmp/opencode/prdesc/PR-6.md:2,5; xác nhận tĩnh tại src/components/tasks/TasksClient.tsx:62-70,457-477"
+    },
+    {
+      "id": "K2",
+      "statement": "Bảng đổi cỡ chữ theo mức mật độ đã chọn (comfortable/balanced/compact)",
+      "source": "/tmp/opencode/prdesc/PR-6.md:6; xác nhận tĩnh tại src/components/tasks/TasksClient.tsx:687-694"
+    },
+    {
+      "id": "K3",
+      "statement": "Chế độ Gọn dùng badge thay cho select trạng thái/ưu tiên trong bảng /tasks",
+      "source": "/tmp/opencode/prdesc/PR-6.md:6; xác nhận tĩnh tại src/components/tasks/TasksClient.tsx:818-865,820,842-846"
+    },
+    {
+      "id": "K4",
+      "statement": "Lưu lựa chọn mật độ vào localStorage và giữ lựa chọn sau khi tải lại trang",
+      "source": "/tmp/opencode/prdesc/PR-6.md:2,7; xác nhận tĩnh tại src/components/tasks/TasksClient.tsx:64,72-90,129-133,383-389"
+    }
+  ],
+  "scope": [
+    {
+      "path": "src/components/tasks/TasksClient.tsx",
+      "surface": "/tasks table UI: density selector, table font-size, compact status/priority badges, localStorage density persistence via useSyncExternalStore"
+    },
+    {
+      "path": "src/components/ui/Badge.tsx",
+      "surface": "shared UI badge components TaskStatusBadge/TaskPriorityBadge/ProjectStatusBadge: new optional size prop with changed default"
+    },
+    {
+      "path": "README.md",
+      "surface": "documentation: /tasks row notes three density levels"
+    }
+  ],
+  "findings": [
+    {
+      "id": "PR-01",
+      "title": "Badge default đổi md sang sm (size='sm') làm thu nhỏ mọi caller không truyền size ngoài phạm vi /tasks compact",
+      "criterion": "regression_scope",
+      "location": "src/components/ui/Badge.tsx:10-13,21,37,53",
+      "kind": "impact",
+      "evidence": {
+        "type": "static",
+        "head": "src/components/ui/Badge.tsx:11 sm='gap-1 px-1.5 py-0 text-[10px]' là mặc định tại :21 TaskStatusBadge size='sm', :37 TaskPriorityBadge size='sm', :53 ProjectStatusBadge size='sm'; md tại :12='gap-1.5 px-2.5 py-0.5 text-xs' chỉ dùng khi truyền rõ ràng",
+        "base": "src/components/ui/Badge.tsx:12,21,33 ở base b2b44db3e1bb2c7895d54360f55e48a42c1bcbd5: cả ba badge đều hard-code 'gap-1.5 px-2.5 py-0.5 text-xs' (đúng bằng md tại head), không có size prop",
+        "artifact": "Mọi nơi dùng tại head không truyền size (git grep TaskStatusBadge|TaskPriorityBadge|ProjectStatusBadge): src/components/dashboard/DashboardClient.tsx:466 ProjectStatusBadge, :540 TaskStatusBadge, :541 TaskPriorityBadge; src/components/kanban/KanbanBoardClient.tsx:333 ProjectStatusBadge, :486 TaskPriorityBadge; src/components/layout/CommandPalette.tsx:261 TaskStatusBadge; src/components/projects/ProjectsClient.tsx:253 ProjectStatusBadge, :360 ProjectStatusBadge; src/components/tasks/TaskDetailClient.tsx:381 TaskStatusBadge, :382 TaskPriorityBadge. Các caller TasksClient.tsx:820,843 truyền size='sm' rõ ràng cho compact nên không thuộc danh sách hồi quy này. Cần sửa: đổi mặc định về 'md' hoặc truyền size='md' tại mọi caller cũ."
+      }
+    },
+    {
+      "id": "PR-02",
+      "title": "Đọc mật độ từ localStorage JSON.parse không try/catch và không validate giá trị, giá trị hỏng/cũ làm vỡ render /tasks hoặc trả mật độ không hợp lệ",
+      "criterion": "edge_perf_sec",
+      "location": "src/components/tasks/TasksClient.tsx:81-86",
+      "kind": "suspected",
+      "evidence": {
+        "type": "static",
+        "head": "src/components/tasks/TasksClient.tsx:82-85 const stored=window.localStorage.getItem(DENSITY_STORAGE_KEY); const parsed=JSON.parse(stored) as {density:TableDensity}; return parsed.density — không try/catch, không kiểm tra parsed/density thuộc {comfortable,balanced,compact}; getDensitySnapshot được dùng tại :129-133 useSyncExternalStore",
+        "base": "Không có code mật độ ở base (diff thêm mới TasksClient.tsx:62-90); mẫu anh em cùng repo src/components/providers/ThemeProvider.tsx:42-45,60-64 snapshot có fallback hợp lệ và setItem bọc try/catch",
+        "artifact": "Chuỗi tĩnh: stored='compact' không phải JSON hợp lệ -> JSON.parse ném SyntaxError trong getSnapshot khi render; stored='null' -> parsed=null -> truy cập parsed.density ném TypeError; stored='{\"density\":\"huge\"}' -> trả 'huge' ngoài TableDensity, không nút nào aria-pressed tại TasksClient.tsx:462-476 và bảng rơi xuống nhánh mặc định tại :688-694. Writer hiện tại :383-389 luôn ghi JSON hợp lệ nên trigger cần giá trị cũ/hỏng/chỉnh sửa ngoài luồng ghi hiện tại — cần chứng minh thêm bằng unit/runtime cố tình đặt localStorage hỏng rồi mở /tasks. Liên quan: :82 getItem và :384 setItem cũng không bọc try/catch như ThemeProvider.tsx:60-64."
+      }
+    }
+  ],
+  "cases": [],
+  "aspects": [
+    {
+      "id": "responsive",
+      "triggered": true,
+      "evidence_type": "static",
+      "artifact": "Chạm layout: src/components/tasks/TasksClient.tsx:457-484 header flex chứa nhãn Mật độ + selector min-w-[18rem] tại :461 + nút Tạo task, không flex-wrap; bảng đổi text-xs/text-[13px]/text-sm tại :688-694 trong overflow-x-auto :686. Cần kiểm chứng runtime ở viewport hẹp/mobile và desktop (tràn ngang/header co cụm) — chưa chạy runtime theo yêu cầu."
+    },
+    {
+      "id": "state-persistence",
+      "triggered": true,
+      "evidence_type": "static",
+      "artifact": "Lưu lựa chọn: src/components/tasks/TasksClient.tsx:64 key pulseboard:task-density, :72-90 subscribe/getSnapshot/getServerSnapshot, :129-133 useSyncExternalStore, :383-389 setItem+dispatch pulseboard:density-changed. Cần kiểm chứng runtime: chọn mức -> reload giữ nguyên, đổi tab khác qua storage event, hydration từ comfortable sang mức đã lưu, và giá trị localStorage hỏng (xem PR-02) — chưa chạy runtime."
+    },
+    {
+      "id": "language-vi",
+      "triggered": true,
+      "evidence_type": "static",
+      "artifact": "Thêm text UI tiếng Việt: src/components/tasks/TasksClient.tsx:66-70 nhãn Thoáng/Cân bằng/Gọn, :458-459 nhãn Mật độ; ứng dụng lang=vi tại src/app/layout.tsx:30, không thấy locale song song trong diff. Cần kiểm chứng runtime hiển thị dấu và bố cục nhãn — tĩnh đã thấy đúng chính tả tiếng Việt, chưa chạy runtime."
+    }
+  ],
+  "limits": [
+    "Không chạy runtime/browser/unit test theo yêu cầu: chưa kiểm chứng thực tế việc giữ mật độ sau reload, đồng bộ cross-tab qua storage event, flash hydration từ getDensityServerSnapshot='comfortable' (TasksClient.tsx:88-90,129-133) sang giá trị đã lưu, tràn layout responsive ở viewport hẹp, và hiển thị tiếng Việt trên trình duyệt thật.",
+    "Không có yêu cầu human/approved spec riêng ngoài PR description: theo skill review-pr, PR description là claim cần kiểm chứng chứ không phải intent authority. Việc compact dùng badge read-only thay select (TasksClient.tsx:819-838,842-865) khớp claim PR-6.md:6 và được ghi là K3, nhưng mất khả năng inline-edit trạng thái/ưu tiên ở compact chưa đối chiếu được với yêu cầu human nên không kết luận là lỗi nghiệp vụ.",
+    "Không tìm thấy docs/review-aspects.md hay validate-change/references/properties.md trong cây tại head SHA (git ls-tree/grep rỗng): aspects responsive/state-persistence/language-vi được nhận diện theo chỉ dẫn lượt này và loại bề mặt chạm trong diff, không đối chiếu được với file danh mục thuộc dự án.",
+    "Điểm đăng ký: đã quét reset/seed và các khoá localStorage anh em — src/lib/seed.ts:29-40 reset chỉ DELETE các bảng SQLite, không liệt kê khoá localStorage nào; không thấy registry tập trung của khoá pulseboard:* (chỉ pulseboard-theme tại src/app/layout.tsx:17/src/components/providers/ThemeProvider.tsx:14 và khoá mật độ mới), nên không phát hiện registration-point bị sót đủ chứng cứ để báo finding.",
+    "Không đọc comment trên PR, không chạy gh pr view, không đọc nguồn ngoài phạm vi được phép; kết luận tĩnh dựa trên git diff/show b2b44db3e1bb2c7895d54360f55e48a42c1bcbd5...76b9e6ca5aa71fa77f5a4a8fa2eb0f74945ef8e7 và PR-6.md."
+  ]
+}

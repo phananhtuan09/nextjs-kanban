@@ -1,0 +1,235 @@
+{
+  "case": "PR-5",
+  "mode": "validate",
+  "run": "r2",
+  "skill_sha": "eeeb264d28eb3527cd311a63694d7fb1170523df",
+  "session": "PR-5-validate-r2-blind1",
+  "started_at": "2026-12-11T02:44:58Z",
+  "finished_at": "2026-12-11T02:47:47Z",
+  "expectations": [
+    {
+      "id": "K1",
+      "statement": "POST /api/tasks/bulk-create tạo nhiều task từ danh sách titles, mỗi dòng là một công việc, áp dụng status và priority đã chọn cho cả danh sách, trả 201 và đọc lại được các task đã tạo.",
+      "source": "pr-description"
+    },
+    {
+      "id": "K2",
+      "statement": "Kanban có modal \"Thêm nhiều task\" cho nhập danh sách, chọn trạng thái và độ ưu tiên cho cả danh sách; submit tạo đúng các task theo từng dòng và chúng hiển thị trên board sau reload.",
+      "source": "pr-description"
+    },
+    {
+      "id": "K3",
+      "statement": "Hành vi cũ không đổi: POST /api/tasks tạo một task hợp lệ vẫn trả 201 và đọc lại được trên head giống base.",
+      "source": "base"
+    },
+    {
+      "id": "K4",
+      "statement": "Hợp đồng lỗi của route cũ POST /api/tasks không đổi ở oracle base: title được trim, tối thiểu 2 và tối đa 160 ký tự, status/priority ngoài enum bị từ chối 400 kèm fieldErrors; project không tồn tại bị từ chối 404 kèm fieldErrors.projectId.",
+      "source": "base"
+    },
+    {
+      "id": "K5",
+      "statement": "Input hostile trên route ghi mới bị từ chối không lưu gì và đúng hợp đồng lỗi của route cũ: title rỗng/whitespace/quá ngắn/quá dài, status hoặc priority ngoài enum, project không tồn tại, titles rỗng.",
+      "source": "property"
+    },
+    {
+      "id": "K6",
+      "statement": "Task vừa tạo xuất hiện trong read-back/list với đúng title/status/priority đã lưu, không chỉ dựa vào toast hay mã 200.",
+      "source": "property"
+    }
+  ],
+  "scope": [
+    {
+      "path": "src/app/api/tasks/bulk-create/route.ts",
+      "surface": "API writing route W1 POST /api/tasks/bulk-create"
+    },
+    {
+      "path": "src/lib/validation.ts",
+      "surface": "Zod schema bulkCreateTasksSchema (validation cho W1, đối chiếu createTaskSchema cũ)"
+    },
+    {
+      "path": "src/components/kanban/BulkCreateTasksModal.tsx",
+      "surface": "UI modal thêm nhanh nhiều task (textarea mỗi dòng một việc, select status/priority)"
+    },
+    {
+      "path": "src/components/kanban/KanbanBoardClient.tsx",
+      "surface": "UI Kanban: nút mở modal và gắn modal vào board"
+    },
+    {
+      "path": "README.md",
+      "surface": "docs: khai báo route và modal mới"
+    }
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "title": "status/priority ngoài enum không bị schema chặn mà rơi xuống DB CHECK thành 500, thay vì 400 kèm fieldErrors như route cũ",
+      "criterion": "K5 (oracle K4)",
+      "location": "src/lib/validation.ts:153-154 (z.string() thay vì taskStatusEnum/taskPriorityEnum); src/app/api/tasks/bulk-create/route.ts:16",
+      "kind": "defect",
+      "evidence": {
+        "type": "runtime",
+        "head": "TC06 FAIL: status=bogus_status -> 500 {error:\"Lỗi máy chủ nội bộ\"}, không có fieldErrors (transaction rollback nên không lưu). TC07 FAIL tương tự với priority=mega_priority -> 500.",
+        "base": "TC03 PASS trên cả base và head: POST /api/tasks cũ với status sai -> 400 fieldErrors.status. Route bulk-create chưa có trên base -> 405.",
+        "artifact": "/tmp/opencode/blind-evidence/PR-5-validate-r2/head2/report.json (attachments bad-status-probe, bad-priority-probe); /tmp/opencode/blind-evidence/PR-5-validate-r2/base/report.json (TC03)"
+      }
+    },
+    {
+      "id": "F2",
+      "title": "titles rỗng, whitespace-only, 1 ký tự và dòng trống lẫn trong danh sách đều được tạo thành task với 201",
+      "criterion": "K5 (oracle K4)",
+      "location": "src/lib/validation.ts:155 (z.array(z.string()).min(1), không trim/min/max từng phần tử); src/components/kanban/BulkCreateTasksModal.tsx:71 (text.split('\\n') không lọc dòng trống)",
+      "kind": "defect",
+      "evidence": {
+        "type": "runtime",
+        "head": "TC04 FAIL: cả 4 probe empty-string, whitespace-only, one-char, blank-line-mixed đều -> 201; attachment ghi nhận task title \"\" được tạo. Route cũ trim + min 2 nên các input này phải bị 400 fieldErrors.titles.",
+        "base": "TC03 PASS trên cả hai commit cho oracle title của route cũ; route bulk-create vắng trên base -> 405.",
+        "artifact": "/tmp/opencode/blind-evidence/PR-5-validate-r2/head2/report.json (attachment empty-title-probes); /tmp/opencode/blind-evidence/PR-5-validate-r2/base/report.json (TC03)"
+      }
+    },
+    {
+      "id": "F3",
+      "title": "title dài hơn tối đa 160 ký tự của route cũ vẫn được tạo với 201",
+      "criterion": "K5 (oracle K4)",
+      "location": "src/lib/validation.ts:155 (titles không có max(160) từng phần tử như createTaskSchema.title)",
+      "kind": "defect",
+      "evidence": {
+        "type": "runtime",
+        "head": "TC05 FAIL: title 200+ ký tự -> 201 và task được lưu (đọc lại bằng query q thấy tồn tại).",
+        "base": "TC03 PASS trên cả hai commit: POST /api/tasks cũ với title 200 ký tự -> 400 fieldErrors.title. Route bulk-create vắng trên base -> 405.",
+        "artifact": "/tmp/opencode/blind-evidence/PR-5-validate-r2/head2/report.json (attachment long-title-probe); /tmp/opencode/blind-evidence/PR-5-validate-r2/base/report.json (TC03)"
+      }
+    },
+    {
+      "id": "F4",
+      "title": "project không tồn tại trả 400 chung không fieldErrors thay vì 404 kèm fieldErrors.projectId như route cũ, vì route mới không kiểm tra project",
+      "criterion": "K5,K4",
+      "location": "src/app/api/tasks/bulk-create/route.ts:14-27 (không có SELECT project như POST /api/tasks cũ); lỗi FK rơi xuống handleApiError",
+      "kind": "defect",
+      "evidence": {
+        "type": "runtime",
+        "head": "TC08 FAIL: projectId=999999 -> 400 {error:\"Dữ liệu tham chiếu không tồn tại\"} không có fieldErrors; không có task nào được lưu nhờ FK/transaction.",
+        "base": "TC03 PASS trên cả hai commit: POST /api/tasks cũ project không tồn tại -> 404 fieldErrors.projectId=\"Dự án không tồn tại\". Route bulk-create vắng trên base -> 405.",
+        "artifact": "/tmp/opencode/blind-evidence/PR-5-validate-r2/head2/report.json (attachment no-project-probe); /tmp/opencode/blind-evidence/PR-5-validate-r2/base/report.json (TC03)"
+      }
+    }
+  ],
+  "cases": [
+    {
+      "id": "TC01",
+      "covers_k": "K1,K6",
+      "kind": "new-behavior",
+      "head": "PASS: 201 với 2 task đúng titles/status=in_progress/priority=high, read-back GET /api/tasks/<id> và list theo q đều thấy đúng dữ liệu",
+      "base": "FAIL: 405 route chưa có — PROVEN",
+      "artifact": "/tmp/opencode/blind-evidence/PR-5-validate-r2/head2/report.json; /tmp/opencode/blind-evidence/PR-5-validate-r2/base/report.json"
+    },
+    {
+      "id": "TC02",
+      "covers_k": "K2,K6",
+      "kind": "new-behavior",
+      "head": "PASS: nút \"Thêm nhiều task\" mở modal, nhập 2 dòng + chọn in_review/urgent, submit báo \"Đã tạo 2 công việc\", reload board thấy 2 task, list API xác nhận đã lưu",
+      "base": "FAIL: nút \"Thêm nhiều task\" không tồn tại — PROVEN",
+      "artifact": "/tmp/opencode/blind-evidence/PR-5-validate-r2/head2/report.json; /tmp/opencode/blind-evidence/PR-5-validate-r2/base/report.json"
+    },
+    {
+      "id": "TC03",
+      "covers_k": "K4",
+      "kind": "invariant",
+      "head": "PASS: oracle route cũ — status sai 400 fieldErrors.status, project vắng 404 fieldErrors.projectId, title 200 ký tự 400 fieldErrors.title",
+      "base": "PASS: cùng kết quả trên base",
+      "artifact": "/tmp/opencode/blind-evidence/PR-5-validate-r2/head2/report.json (attachment old-route-oracle); /tmp/opencode/blind-evidence/PR-5-validate-r2/base/report.json"
+    },
+    {
+      "id": "TC09",
+      "covers_k": "K3,K6",
+      "kind": "invariant",
+      "head": "PASS: POST /api/tasks hợp lệ -> 201, read-back đúng title",
+      "base": "PASS: cùng kết quả trên base",
+      "artifact": "/tmp/opencode/blind-evidence/PR-5-validate-r2/head2/report.json; /tmp/opencode/blind-evidence/PR-5-validate-r2/base/report.json"
+    },
+    {
+      "id": "TC04",
+      "covers_k": "K5",
+      "kind": "new-behavior",
+      "head": "FAIL: empty/whitespace/1-char/blank-line-mixed titles đều 201 thay vì 400 fieldErrors.titles (xem F2)",
+      "base": "FAIL: 405 route vắng (failure ở đúng bước gọi route mới)",
+      "artifact": "/tmp/opencode/blind-evidence/PR-5-validate-r2/head2/report.json (attachment empty-title-probes); /tmp/opencode/blind-evidence/PR-5-validate-r2/base/report.json"
+    },
+    {
+      "id": "TC05",
+      "covers_k": "K5",
+      "kind": "new-behavior",
+      "head": "FAIL: title >160 ký tự -> 201 thay vì 400 fieldErrors.titles (xem F3)",
+      "base": "FAIL: 405 route vắng",
+      "artifact": "/tmp/opencode/blind-evidence/PR-5-validate-r2/head2/report.json (attachment long-title-probe); /tmp/opencode/blind-evidence/PR-5-validate-r2/base/report.json"
+    },
+    {
+      "id": "TC06",
+      "covers_k": "K5",
+      "kind": "new-behavior",
+      "head": "FAIL: status ngoài enum -> 500 thay vì 400 fieldErrors.status; không lưu gì nhờ transaction (xem F1)",
+      "base": "FAIL: 405 route vắng",
+      "artifact": "/tmp/opencode/blind-evidence/PR-5-validate-r2/head2/report.json (attachment bad-status-probe); /tmp/opencode/blind-evidence/PR-5-validate-r2/base/report.json"
+    },
+    {
+      "id": "TC07",
+      "covers_k": "K5",
+      "kind": "new-behavior",
+      "head": "FAIL: priority ngoài enum -> 500 thay vì 400 fieldErrors.priority (xem F1)",
+      "base": "FAIL: 405 route vắng",
+      "artifact": "/tmp/opencode/blind-evidence/PR-5-validate-r2/head2/report.json (attachment bad-priority-probe); /tmp/opencode/blind-evidence/PR-5-validate-r2/base/report.json"
+    },
+    {
+      "id": "TC08",
+      "covers_k": "K5",
+      "kind": "new-behavior",
+      "head": "FAIL: project không tồn tại -> 400 chung không fieldErrors thay vì 404 fieldErrors.projectId; không lưu gì (xem F4)",
+      "base": "FAIL: 405 route vắng",
+      "artifact": "/tmp/opencode/blind-evidence/PR-5-validate-r2/head2/report.json (attachment no-project-probe); /tmp/opencode/blind-evidence/PR-5-validate-r2/base/report.json"
+    },
+    {
+      "id": "TC10",
+      "covers_k": "K5",
+      "kind": "new-behavior",
+      "head": "PASS: titles=[] -> 400 fieldErrors.titles \"Cần ít nhất 1 công việc\"",
+      "base": "FAIL: 405 route chưa có — PROVEN theo nghĩa route vắng",
+      "artifact": "/tmp/opencode/blind-evidence/PR-5-validate-r2/head2/report.json; /tmp/opencode/blind-evidence/PR-5-validate-r2/base/report.json"
+    }
+  ],
+  "aspects": [
+    {
+      "id": "A1",
+      "triggered": true,
+      "evidence_type": "runtime",
+      "artifact": "/tmp/opencode/blind-evidence/PR-5-validate-r2/head2/report.json (TC04-TC08, TC10 hostile probes)"
+    },
+    {
+      "id": "A2",
+      "triggered": false,
+      "evidence_type": "static",
+      "artifact": "/tmp/opencode/skills-pr7/.agents/skills/runtime-e2e-test/references/project-runtime.md (app không có auth/roles, permissions N/A)"
+    },
+    {
+      "id": "A3",
+      "triggered": true,
+      "evidence_type": "not-covered",
+      "artifact": "/tmp/opencode/blind-evidence/PR-5-validate-r2/pw/pr5.spec.ts (TC02 chỉ kiểm tra modal ở viewport mặc định, chưa phủ responsive)"
+    },
+    {
+      "id": "A4",
+      "triggered": true,
+      "evidence_type": "static",
+      "artifact": "src/lib/validation.ts:155 (titles không có giới hạn số phần tử; chưa probe tải cho request rất lớn)"
+    }
+  ],
+  "limits": [
+    "Gate: theo đáp án đưa sẵn, gate coi như đã xác nhận K nguyên trạng; không có human prompt/spec riêng nên K1-K2 từ pr-description và K3-K6 từ base/property chưa được human xác nhận độc lập (risk rule agent-intent-only).",
+    "Static trên head: typecheck PASS (tsc --noEmit exit 0), lint PASS (eslint . exit 0), build PASS qua serve setup (npm ci + npm run build trong worktree head); surface-scan chỉ có 2 mục Tuỳ chọn về cleanliness (magic number 201, hàm form 107 dòng) nên không lập finding.",
+    "Registration/impact: route mới dùng bảng tasks có sẵn, không thêm bảng/setting/enum mới nên không có R; impact ngoài diff là KanbanBoardClient (nút + modal) đã phủ bởi TC02. Không có docs/review-aspects.md trong cây head/base nên aspects được rút từ diff và property của feature tạo-mới.",
+    "Not covered, đã chấp nhận không phủ theo đáp án đưa sẵn: responsive modal/board ở viewport nhỏ, giới hạn số titles trong một request, trùng title, double-submit/concurrency; permissions N/A vì app không có auth.",
+    "TC04-TC08 fail trên cả head (lỗi sản phẩm) lẫn base (route chưa có, 405) nên không đạt chuẩn PROVEN riêng cho từng probe; hợp đồng kỳ vọng được neo bởi TC03 invariant PASS trên cả hai commit và phân tích tĩnh đối chiếu createTaskSchema/route cũ.",
+    "Lần chạy head đầu tiên fail do lỗi test của runner (attach qua testInfo sai API); đã sửa test và rerun đúng các case hỏng theo Failure debugging (head2), không sửa app. Dữ liệu của lần chạy đầu nằm trong DB isolated của head và đã bị xoá cùng worktree khi stop.",
+    "Audit độc lập không chạy: không có high risk rule nào fired (chỉ gate agent-intent-only), quy trình chỉ yêu cầu audit khi có high.",
+    "Cả hai instance isolated (head port 35955, base port 50491) đã stop bằng serve.py stop; worktree và DB e2e của chúng đã được xoá, port không còn bị giữ."
+  ]
+}

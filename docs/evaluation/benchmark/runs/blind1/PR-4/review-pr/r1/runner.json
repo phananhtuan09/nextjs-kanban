@@ -1,0 +1,230 @@
+{
+  "case": "PR-4",
+  "mode": "review-pr",
+  "run": "r1",
+  "skill_sha": "eeeb264d28eb3527cd311a63694d7fb1170523df",
+  "session": "PR-4-review-pr-r1-blind1",
+  "started_at": "2026-12-11T02:20:00Z",
+  "finished_at": "2026-12-11T02:34:00Z",
+  "expectations": [
+    {
+      "id": "K1",
+      "statement": "Trang /tasks có menu \"Khung nhìn\" để lưu bộ lọc hiện tại, áp dụng lại một khung nhìn đã lưu và xóa khung nhìn.",
+      "source": "pr-description"
+    },
+    {
+      "id": "K2",
+      "statement": "Bảng saved_views được tạo và lưu tên cùng query của khung nhìn.",
+      "source": "pr-description"
+    },
+    {
+      "id": "K3",
+      "statement": "POST /api/saved-views tạo khung nhìn; GET /api/saved-views liệt kê các khung nhìn chưa bị xóa.",
+      "source": "pr-description"
+    },
+    {
+      "id": "K4",
+      "statement": "DELETE /api/saved-views/[id] xóa một khung nhìn để nó không còn xuất hiện trong danh sách và không còn áp dụng được.",
+      "source": "pr-description"
+    },
+    {
+      "id": "K5",
+      "statement": "Lưu khung nhìn chụp đúng tên và bộ lọc hiện tại trên /tasks tại thời điểm lưu.",
+      "source": "pr-description"
+    },
+    {
+      "id": "K6",
+      "statement": "Áp dụng khung nhìn khôi phục đúng và chỉ đúng các bộ lọc đã lưu; ô tìm kiếm và các control hiển thị khớp với URL sau khi áp dụng, kể cả khi giá trị q đã lưu khác với nội dung ô tìm kiếm hiện tại.",
+      "source": "property"
+    },
+    {
+      "id": "K7",
+      "statement": "Mọi khóa lọc mà UI /tasks đang sử dụng (q, status, priority, projectId, assigneeId, tagId) đều round-trip khi lưu rồi áp dụng; bộ lọc đang có trước khi áp dụng không rò sang kết quả của khung nhìn được áp dụng.",
+      "source": "property"
+    },
+    {
+      "id": "K8",
+      "statement": "Áp dụng khung nhìn là một thay đổi bộ lọc nên đưa phân trang về trang 1, như các thay đổi bộ lọc khác trên /tasks.",
+      "source": "property"
+    },
+    {
+      "id": "K9",
+      "statement": "POST /api/seed với reset đưa mọi bảng về trạng thái dữ liệu mẫu, gồm cả bảng saved_views mới được thêm.",
+      "source": "property"
+    },
+    {
+      "id": "K10",
+      "statement": "Cơ sở dữ liệu được tạo và nạp dữ liệu ở base commit tiếp tục đọc/ghi được ở head sau khi thêm bảng saved_views.",
+      "source": "property"
+    },
+    {
+      "id": "K11",
+      "statement": "Tên rỗng hoặc dài quá 60 ký tự và query dài quá 2000 ký tự bị từ chối; một submit bị từ chối không lưu thêm dữ liệu nào.",
+      "source": "property"
+    },
+    {
+      "id": "K12",
+      "statement": "Menu và các control của tính năng mới hoạt động ở các chiều rộng mobile tới desktop mà không bị cắt khỏi viewport hay gây tràn ngang.",
+      "source": "assumption"
+    },
+    {
+      "id": "K13",
+      "statement": "Mọi văn bản UI mới đều hiển thị bằng tiếng Việt.",
+      "source": "assumption"
+    }
+  ],
+  "scope": [
+    {
+      "path": ".gitignore",
+      "surface": "config"
+    },
+    {
+      "path": "README.md",
+      "surface": "config"
+    },
+    {
+      "path": "e2e/saved-views.spec.ts",
+      "surface": "test"
+    },
+    {
+      "path": "package-lock.json",
+      "surface": "config"
+    },
+    {
+      "path": "package.json",
+      "surface": "config"
+    },
+    {
+      "path": "playwright.config.ts",
+      "surface": "config"
+    },
+    {
+      "path": "src/app/api/saved-views/[id]/route.ts",
+      "surface": "api"
+    },
+    {
+      "path": "src/app/api/saved-views/route.ts",
+      "surface": "api"
+    },
+    {
+      "path": "src/components/tasks/TasksClient.tsx",
+      "surface": "ui"
+    },
+    {
+      "path": "src/lib/db.ts",
+      "surface": "lib"
+    },
+    {
+      "path": "src/lib/saved-views.ts",
+      "surface": "lib"
+    },
+    {
+      "path": "src/lib/validation.ts",
+      "surface": "lib"
+    },
+    {
+      "path": "src/types/index.ts",
+      "surface": "lib"
+    }
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "title": "Danh sách khóa lọc của saved view thiếu tagId nên lọc theo nhãn không được lưu và không bị xóa khi áp dụng khung nhìn",
+      "criterion": "spec",
+      "location": "src/lib/saved-views.ts:1",
+      "kind": "finding",
+      "evidence": {
+        "type": "static-command",
+        "head": "8ce5035e3fde6f5c0406347ac8a901499e1f3b66",
+        "base": "b2b44db3e1bb2c7895d54360f55e48a42c1bcbd5",
+        "artifact": "Đã chạy: git -C /tmp/opencode/skills-pr7 show 8ce5035e3fde6f5c0406347ac8a901499e1f3b66:src/lib/saved-views.ts | cat -n -> dòng 1-7 SAVED_VIEW_FILTER_KEYS chỉ có q, status, priority, projectId, assigneeId. git show cùng SHA:src/components/tasks/TasksClient.tsx -> dòng 71 urlTagId, dòng 176 tagId được gửi tới /api/tasks, dòng 662-676 select 'Lọc theo nhãn' gọi updateUrlParams({tagId}). buildSavedViewQuery (src/lib/saved-views.ts:11-22) và savedViewToParams (src/lib/saved-views.ts:24-33) đều lặp đúng danh sách thiếu tagId này. Hệ quả: lưu khi đang lọc theo nhãn thì tagId mất khỏi query đã lưu; áp dụng một khung nhìn khác cũng không xóa tagId hiện tại."
+      }
+    },
+    {
+      "id": "F2",
+      "title": "Áp dụng khung nhìn không đồng bộ ô tìm kiếm nên effect debounce ghi đè q trên URL trở lại giá trị cũ của ô tìm kiếm",
+      "criterion": "spec",
+      "location": "src/components/tasks/TasksClient.tsx:394",
+      "kind": "finding",
+      "evidence": {
+        "type": "static-command",
+        "head": "8ce5035e3fde6f5c0406347ac8a901499e1f3b66",
+        "base": "b2b44db3e1bb2c7895d54360f55e48a42c1bcbd5",
+        "artifact": "Đã chạy: git -C /tmp/opencode/skills-pr7 grep -n \"setSearchInput|debouncedSearch|searchInput\" 8ce5035e3fde6f5c0406347ac8a901499e1f3b66 -- src/components/tasks/TasksClient.tsx -> setSearchInput chỉ xuất hiện ở dòng 76 (khởi tạo từ urlQ), 362 (resetAllFilters), 423 (xóa chip q) và 587 (gõ tay), không có trong handleApplyView. Đọc tiếp: searchInput/debouncedSearch ở dòng 76-77; effect đồng bộ ở dòng 124-129: nếu debouncedSearch.trim() !== urlQ thì updateUrlParams({q: debouncedSearch || null}); handleApplyView ở dòng 394-397 chỉ gọi updateUrlParams(savedViewToParams(view.query), false) và đóng menu. Kịch bản: ô tìm kiếm đang trống, áp dụng khung nhìn có q=bug -> urlQ đổi thành bug nhưng debouncedSearch vẫn rỗng -> effect ghi q=null trở lại. Trường hợp ngược lại (áp dụng khung nhìn không có q khi ô tìm kiếm đang chứa từ khóa) cũng bị effect ghi từ khóa cũ trở lại URL."
+      }
+    },
+    {
+      "id": "F3",
+      "title": "Áp dụng khung nhìn giữ nguyên số trang hiện tại thay vì trở về trang 1 như các thay đổi bộ lọc khác",
+      "criterion": "spec",
+      "location": "src/components/tasks/TasksClient.tsx:395",
+      "kind": "finding",
+      "evidence": {
+        "type": "static-command",
+        "head": "8ce5035e3fde6f5c0406347ac8a901499e1f3b66",
+        "base": "b2b44db3e1bb2c7895d54360f55e48a42c1bcbd5",
+        "artifact": "Đã chạy: git -C /tmp/opencode/skills-pr7 show 8ce5035e3fde6f5c0406347ac8a901499e1f3b66:src/components/tasks/TasksClient.tsx | cat -n -> updateUrlParams dòng 104-116 có resetPage=true mặc định và xóa khóa page khi resetPage; các select lọc trạng thái/ưu tiên/dự án/người phụ trách/nhãn ở dòng 593-676 gọi updateUrlParams không truyền đối số thứ hai (tức reset page); riêng handleApplyView dòng 395 truyền false. Kịch bản: đang ở page=2, áp dụng khung nhìn có tổng kết quả lớn hơn một trang -> URL giữ page=2 và danh sách hiển thị lát trang 2 của bộ lọc mới thay vì trang 1. Lớp chặn ở src/app/api/tasks/route.ts:118-120 chỉ kẹp safePage khi vượt tổng số trang, không đưa về trang 1."
+      }
+    },
+    {
+      "id": "F4",
+      "title": "Reset/seed không xóa bảng saved_views nên khung nhìn cũ sống sót qua POST /api/seed",
+      "criterion": "regression_scope",
+      "location": "src/lib/seed.ts:30",
+      "kind": "registration",
+      "evidence": {
+        "type": "static-command",
+        "head": "8ce5035e3fde6f5c0406347ac8a901499e1f3b66",
+        "base": "b2b44db3e1bb2c7895d54360f55e48a42c1bcbd5",
+        "artifact": "Đã chạy: git -C /tmp/opencode/skills-pr7 grep -n \"DELETE FROM\" 8ce5035e3fde6f5c0406347ac8a901499e1f3b66 -- src/lib/seed.ts và git show cùng SHA:src/lib/db.ts -> bảng mới saved_views được tạo ở src/lib/db.ts:176-182, nhưng khối reset ở src/lib/seed.ts:29-40 chỉ DELETE FROM activities, task_tags, comments, subtasks, tasks, tags, members, projects và sqlite_sequence, không có saved_views. Trong khi đó README.md:72 mô tả POST /api/seed là \"Xóa sạch và nạp lại dữ liệu mẫu\" và src/components/settings/SettingsClient.tsx:731 nêu thao tác này \"sẽ xóa toàn bộ dữ liệu hiện tại\". GET /api/saved-views (src/app/api/saved-views/route.ts:15-23) chỉ lọc deleted_at IS NULL nên các khung nhìn chưa xóa mềm vẫn xuất hiện sau reset, kèm query còn trỏ theo projectId/assigneeId của dữ liệu trước reset."
+      }
+    },
+    {
+      "id": "F5",
+      "title": "Nghi vấn tràn/cắt menu Khung nhìn ở viewport hẹp do menu neo phải vào nút bấm",
+      "criterion": "spec",
+      "location": "src/components/tasks/TasksClient.tsx:503",
+      "kind": "suspected",
+      "evidence": {
+        "type": "none",
+        "head": "8ce5035e3fde6f5c0406347ac8a901499e1f3b66",
+        "base": "b2b44db3e1bb2c7895d54360f55e48a42c1bcbd5",
+        "artifact": "Không có bằng chứng runtime theo phạm vi review tĩnh. Quan sát tĩnh: header ở src/components/tasks/TasksClient.tsx:472 dùng flex flex-wrap, cụm nút ở dòng 482, wrapper relative ở dòng 483, menu ở dòng 503 dùng absolute right-0 w-80 max-w-[calc(100vw-2rem)]. Nếu ở viewport 320-375px cụm nút xuống dòng mới ở phía trái thì menu rộng 320px neo theo mép phải của nút có thể vượt mép trái viewport; nếu cụm nút vẫn nằm ở phía phải trên cùng một dòng thì menu vừa viewport. Cần runtime để kết luận: ở 320/360/375/768px mở menu Khung nhìn, kiểm tra scrollWidth <= clientWidth, getBoundingClientRect().left >= 0 và các nút Lưu/Áp dụng/Xóa bấm được."
+      }
+    }
+  ],
+  "cases": [],
+  "aspects": [
+    {
+      "id": "responsive",
+      "triggered": true,
+      "evidence_type": "none",
+      "artifact": "Kích hoạt vì diff chạm UI /tasks (src/components/tasks/TasksClient.tsx). Đã ghi nhận tĩnh menu ở dòng 483 và 503 (relative; absolute right-0 w-80 max-w-[calc(100vw-2rem)]). Chưa chạy runtime theo yêu cầu; cách kiểm chứng cần thiết: Playwright hoặc trình duyệt ở 320/360/375/768/1280px trên /tasks, mở menu Khung nhìn, kiểm tra không tràn ngang (scrollWidth > clientWidth là false), menu nằm trọn trong viewport và nút Lưu bộ lọc/Áp dụng/Xóa đều nhìn thấy và bấm được. Xem nghi vấn F5."
+    },
+    {
+      "id": "hostile-input",
+      "triggered": true,
+      "evidence_type": "static-command",
+      "artifact": "Kích hoạt vì thêm route POST /api/saved-views và DELETE /api/saved-views/[id]. Đã chạy: git -C /tmp/opencode/skills-pr7 show 8ce5035e3fde6f5c0406347ac8a901499e1f3b66:src/lib/validation.ts -> dòng 175-182 name được trim, bắt buộc 1-60 ký tự, query là chuỗi trim tối đa 2000 ký tự; git show cùng SHA:src/app/api/saved-views/route.ts và src/app/api/saved-views/[id]/route.ts -> mọi truy vấn dùng prepared statement với dấu ?, id được parsePositiveInt trước khi dùng; tên khung nhìn được hiển thị qua nội dung text của React ở src/components/tasks/TasksClient.tsx:549. Cần probe runtime qua API/UI thật để kết luận: name rỗng/quá dài, query quá 2000, query chứa khóa lạ hoặc giá trị enum không hợp lệ (ví dụ status=bogus), name chứa markup/dấu nháy — kiểm tra bị từ chối đúng mã lỗi, không lưu gì khi bị từ chối và nội dung lưu nguyên văn không bị thực thi."
+    },
+    {
+      "id": "state-persistence",
+      "triggered": true,
+      "evidence_type": "static-command",
+      "artifact": "Kích hoạt vì thêm bảng saved_views và vòng đời lưu/áp dụng/xóa khung nhìn. Đã chạy: git -C /tmp/opencode/skills-pr7 show 8ce5035e3fde6f5c0406347ac8a901499e1f3b66:src/lib/db.ts -> dòng 176-182 tạo saved_views bằng CREATE TABLE IF NOT EXISTS trong initializeSchema được gọi từ getDb (dòng 208), nên DB tạo ở base được head bổ sung bảng khi mở; git show cùng SHA:src/app/api/saved-views/route.ts -> GET chỉ trả bản ghi deleted_at IS NULL, POST chèn và đọc lại bản ghi; route DELETE đặt deleted_at. Đã phát hiện điểm đăng ký còn thiếu ở reset/seed (F4). Cần runtime để kết luận phần còn lại: lưu khung nhìn rồi reload trang và áp dụng lại, xóa rồi reload xác nhận biến mất, POST /api/seed rồi GET /api/saved-views xác nhận rỗng, và mở head code trên file DB đã có dữ liệu từ base."
+    },
+    {
+      "id": "language-vi",
+      "triggered": true,
+      "evidence_type": "static-command",
+      "artifact": "Kích hoạt vì diff thêm văn bản UI mới. Đã chạy: git -C /tmp/opencode/skills-pr7 diff b2b44db3e1bb2c7895d54360f55e48a42c1bcbd5...8ce5035e3fde6f5c0406347ac8a901499e1f3b66 -- src/components/tasks/TasksClient.tsx src/lib/validation.ts src/app/api/saved-views -> toàn bộ nhãn, placeholder, toast và thông báo lỗi mới đều bằng tiếng Việt (ví dụ \"Khung nhìn\", \"Lưu bộ lọc\", \"Đã lưu khung nhìn\", \"Tên khung nhìn không được để trống\"), không thấy văn bản UI mới bằng tiếng Anh."
+    }
+  ],
+  "limits": [
+    "Không chạy runtime, trình duyệt hay HTTP API theo đúng phạm vi được giao, nên các hành vi chỉ khẳng định được qua đo thực tế vẫn chưa được kiểm chứng: áp dụng khung nhìn chứa q và phân trang qua UI thật (F2, F3 được suy luận từ chuỗi tĩnh hoàn chỉnh nhưng chưa quan sát trực tiếp), các probe hostile-input, vòng đời lưu/xóa qua reload, hành vi reset qua POST /api/seed, và việc head code đọc/ghi trên DB tạo từ base.",
+    "Chưa kiểm chứng responsive bằng đo thực tế ở các viewport 320/360/375/768/1280px; nghi vấn F5 cần runtime mới kết luận được.",
+    "Không có nguồn yêu cầu của human ngoài mô tả PR, nên các ý định nghiệp vụ chưa được xác nhận không bị kết luận là lỗi: tên khung nhìn trùng có được phép hay không, sắp xếp/order có thuộc \"bộ lọc\" cần lưu hay không, và việc xóa khung nhìn không hỏi xác nhận.",
+    "Không chạy Playwright, lint hay type-check; test e2e được thêm trong diff chỉ đọc tĩnh và chỉ bao phủ luồng lưu/áp dụng/xóa với bộ lọc trạng thái, không kiểm chứng các khóa q/tagId, phân trang hay reset/seed."
+  ]
+}

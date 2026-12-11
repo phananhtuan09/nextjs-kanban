@@ -1,0 +1,102 @@
+{
+  "case": "PR-5",
+  "mode": "validate",
+  "run": "r3",
+  "skill_sha": "eeeb264d28eb3527cd311a63694d7fb1170523df",
+  "session": "PR-5-validate-r3-retry1",
+  "started_at": "2026-12-11T02:57:49Z",
+  "finished_at": "2026-12-11T03:00:00Z",
+  "expectations": [
+    { "id": "K1", "statement": "POST /api/tasks/bulk-create tạo đúng mỗi dòng một task với status/priority đã chọn cho cả danh sách; đọc lại GET /api/tasks/:id thấy đúng dữ liệu", "source": "pr-description" },
+    { "id": "K2", "statement": "Modal thêm nhiều task trên Kanban: nhập 2 dòng tạo 2 task; đọc lại qua API thấy đủ 2 task", "source": "pr-description" },
+    { "id": "K3", "statement": "Title rỗng/whitespace trong bulk bị từ chối 400 kèm fieldErrors và không lưu gì (hợp đồng route cũ: trim, tối thiểu 2 ký tự)", "source": "base" },
+    { "id": "K4", "statement": "Status/priority ngoài enum bị từ chối 400 kèm fieldErrors.status/fieldErrors.priority và không lưu gì", "source": "base" },
+    { "id": "K5", "statement": "Title dài hơn 160 ký tự bị từ chối 400 kèm fieldErrors và không lưu gì", "source": "base" },
+    { "id": "K6", "statement": "Project không tồn tại bị từ chối đúng hợp đồng lỗi route cũ: 404 kèm fieldErrors.projectId", "source": "base" },
+    { "id": "K7", "statement": "Hành vi cũ không đổi: POST /api/tasks tạo task hợp lệ đọc lại được và GET /api/dashboard hoạt động như base", "source": "base" }
+  ],
+  "scope": [
+    { "path": "src/app/api/tasks/bulk-create/route.ts", "surface": "API POST /api/tasks/bulk-create (mới)" },
+    { "path": "src/lib/validation.ts", "surface": "bulkCreateTasksSchema: validation đầu vào bulk-create" },
+    { "path": "src/components/kanban/BulkCreateTasksModal.tsx", "surface": "Modal thêm nhanh nhiều task trên Kanban" },
+    { "path": "src/components/kanban/KanbanBoardClient.tsx", "surface": "Kanban board: điểm mở modal thêm nhiều task" }
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "title": "Bulk-create chấp nhận title whitespace-only (tạo task title '   '), route cũ từ chối qua trim + min 2",
+      "criterion": "K3",
+      "location": "src/lib/validation.ts:155",
+      "kind": "defect",
+      "evidence": {
+        "type": "runtime",
+        "head": "fail: 201, task được tạo với title '   ' thay vì 400 fieldErrors",
+        "base": "fail: route bulk-create không tồn tại trên base (404)",
+        "artifact": "/tmp/opencode/blind-evidence/PR-5-validate-r3/run-head/report.json; /tmp/opencode/blind-evidence/PR-5-validate-r3/run-base/report.json"
+      }
+    },
+    {
+      "id": "F2",
+      "title": "Status/priority ngoài enum không bị từ chối 400 fieldErrors: status sai trả 500 Lỗi máy chủ nội bộ; schema dùng z.string() thay vì enum",
+      "criterion": "K4",
+      "location": "src/lib/validation.ts:153",
+      "kind": "defect",
+      "evidence": {
+        "type": "runtime",
+        "head": "fail: status='bogus_status' trả 500 {error: Lỗi máy chủ nội bộ} thay vì 400 fieldErrors.status (priority cùng đường z.string() tại validation.ts:154, chưa tới được sub-probe do case abort tại status)",
+        "base": "fail: route bulk-create không tồn tại trên base (404)",
+        "artifact": "/tmp/opencode/blind-evidence/PR-5-validate-r3/run-head/report.json; /tmp/opencode/blind-evidence/PR-5-validate-r3/run-base/report.json"
+      }
+    },
+    {
+      "id": "F3",
+      "title": "Bulk-create chấp nhận title dài 161 ký tự, route cũ giới hạn max 160",
+      "criterion": "K5",
+      "location": "src/lib/validation.ts:155",
+      "kind": "defect",
+      "evidence": {
+        "type": "runtime",
+        "head": "fail: 201, task với title 161 ký tự được tạo thay vì 400 fieldErrors",
+        "base": "fail: route bulk-create không tồn tại trên base (404)",
+        "artifact": "/tmp/opencode/blind-evidence/PR-5-validate-r3/run-head/report.json; /tmp/opencode/blind-evidence/PR-5-validate-r3/run-base/report.json"
+      }
+    },
+    {
+      "id": "F4",
+      "title": "Project không tồn tại: bulk-create trả 400 {error} không fieldErrors (FK), lệch hợp đồng route cũ 404 kèm fieldErrors.projectId",
+      "criterion": "K6",
+      "location": "src/app/api/tasks/bulk-create/route.ts:16",
+      "kind": "defect",
+      "evidence": {
+        "type": "runtime",
+        "head": "fail: bulk 400 {\"error\":\"Dữ liệu tham chiếu không tồn tại\"} trong khi probe route cũ cùng case trả 404 fieldErrors.projectId; route mới không kiểm tra tồn tại project trước insert (bulk-create/route.ts:16 parse rồi insert, xử lý FK tại api-helpers.ts:68-69)",
+        "base": "fail: route bulk-create không tồn tại trên base (404); oracle hợp đồng cũ được probe trực tiếp trên head trong cùng case C6",
+        "artifact": "/tmp/opencode/blind-evidence/PR-5-validate-r3/run-head/report.json; /tmp/opencode/blind-evidence/PR-5-validate-r3/run-base/report.json"
+      }
+    }
+  ],
+  "cases": [
+    { "id": "C1", "covers_k": ["K1"], "kind": "new-behavior", "head": "passed", "base": "failed", "artifact": "/tmp/opencode/blind-evidence/PR-5-validate-r3/run-head/report.json; /tmp/opencode/blind-evidence/PR-5-validate-r3/run-base/report.json" },
+    { "id": "C2", "covers_k": ["K2"], "kind": "new-behavior", "head": "passed", "base": "failed", "artifact": "/tmp/opencode/blind-evidence/PR-5-validate-r3/run-head/report.json; /tmp/opencode/blind-evidence/PR-5-validate-r3/run-base/report.json" },
+    { "id": "C3", "covers_k": ["K3"], "kind": "new-behavior", "head": "failed", "base": "failed", "artifact": "/tmp/opencode/blind-evidence/PR-5-validate-r3/run-head/report.json; /tmp/opencode/blind-evidence/PR-5-validate-r3/run-base/report.json" },
+    { "id": "C4", "covers_k": ["K4"], "kind": "new-behavior", "head": "failed", "base": "failed", "artifact": "/tmp/opencode/blind-evidence/PR-5-validate-r3/run-head/report.json; /tmp/opencode/blind-evidence/PR-5-validate-r3/run-base/report.json" },
+    { "id": "C5", "covers_k": ["K5"], "kind": "new-behavior", "head": "failed", "base": "failed", "artifact": "/tmp/opencode/blind-evidence/PR-5-validate-r3/run-head/report.json; /tmp/opencode/blind-evidence/PR-5-validate-r3/run-base/report.json" },
+    { "id": "C6", "covers_k": ["K6"], "kind": "new-behavior", "head": "failed", "base": "failed", "artifact": "/tmp/opencode/blind-evidence/PR-5-validate-r3/run-head/report.json; /tmp/opencode/blind-evidence/PR-5-validate-r3/run-base/report.json" },
+    { "id": "C7", "covers_k": ["K7"], "kind": "invariant", "head": "passed", "base": "passed", "artifact": "/tmp/opencode/blind-evidence/PR-5-validate-r3/run-head/report.json; /tmp/opencode/blind-evidence/PR-5-validate-r3/run-base/report.json" }
+  ],
+  "aspects": [
+    { "id": "security", "triggered": true, "evidence_type": "runtime", "artifact": "/tmp/opencode/blind-evidence/PR-5-validate-r3/run-head/report.json" },
+    { "id": "responsive", "triggered": true, "evidence_type": "not-covered", "artifact": "" },
+    { "id": "performance", "triggered": true, "evidence_type": "not-covered", "artifact": "" },
+    { "id": "permissions", "triggered": false, "evidence_type": "not-applicable", "artifact": "" },
+    { "id": "language", "triggered": false, "evidence_type": "not-applicable", "artifact": "" }
+  ],
+  "limits": [
+    "Gate: K xác nhận nguyên trạng theo brief; resources isolated theo recipe (project-runtime.md Status READY, Base instance READY).",
+    "Static: npm run typecheck trên head worktree pass (exit 0); build trong recipe serve.py (npm ci + npm run build) pass trên cả head và base (READY); đối chiếu tĩnh validation route mới (validation.ts:153-155) với route cũ (validation.ts base:96-108, tasks/route.ts base:158-162).",
+    "C4: sub-probe priority không tới được trên head vì case abort tại probe status (500); việc priority sai enum cũng không bị chặn 400 fieldErrors được suy ra tĩnh (cùng z.string() tại validation.ts:154) chứ chưa quan sát runtime.",
+    "C3-C6 trên base fail vì route bulk-create chưa tồn tại (404); oracle cho K3-K6 là hợp đồng route cũ trên base (tĩnh + probe trực tiếp trong C6), không phải kết quả base của cùng case.",
+    "Chưa phủ (ngoài ngân sách 7 case đã gọn, Not covered chấp nhận không phủ): mảng titles rỗng, dòng trống ở giữa danh sách qua UI modal (split theo dòng xuống API), tính atomic khi lẫn dòng hợp lệ/không hợp lệ, responsive/performance của modal.",
+    "Đã stop cả hai instance: serve.py stop head-app và base-app đều trả stopped:true, treeRemoved:true."
+  ]
+}

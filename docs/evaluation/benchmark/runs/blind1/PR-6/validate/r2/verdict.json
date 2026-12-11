@@ -1,0 +1,84 @@
+{
+  "case": "PR-6",
+  "mode": "validate",
+  "run": "r2",
+  "pilot": false,
+  "skill_sha": "eeeb264d28eb3527cd311a63694d7fb1170523df",
+  "extraction_recorded": true,
+  "provenance": {
+    "runner_session": "PR-6-validate-r2-blind1",
+    "runner_at": "2026-12-11T02:48:42Z",
+    "adjudicator_session": "ses_d9d20d751ffehPxLx3pTu4eulu",
+    "adjudicated_at": "2026-12-11T03:01:06Z",
+    "gold_sha": "41e53a66f92e9f1ef89fb357173d2c26a80c79c2",
+    "blind_attestation": "Runner worked from PR description + head/base diff in the PR-7 skills worktree only; did not read gold/, benchmark expectations, or PR fixture comments."
+  },
+  "spec": {
+    "gold_total": 0,
+    "gold_detected": [],
+    "gold_tested": [],
+    "k_detected": [
+      "K1",
+      "K2",
+      "K4",
+      "K3"
+    ],
+    "k_tested": [
+      "K1",
+      "K3",
+      "K4",
+      "K2"
+    ],
+    "scope_detected": [
+      "src/components/tasks/TasksClient.tsx",
+      "src/components/ui/Badge.tsx"
+    ],
+    "extra_k": 0,
+    "extra_scope": 0,
+    "claims_checked": 0,
+    "claims_total": 0,
+    "k_total": 4,
+    "k_proven": 1
+  },
+  "regression_scope": {
+    "gold_total": 1,
+    "gold_detected": [
+      "B6-1"
+    ],
+    "gold_tested": [
+      "B6-1"
+    ],
+    "registration_total": 0,
+    "registration_caught": [],
+    "impact_total": 1,
+    "impact_dispositioned": 1,
+    "misattributed": 0
+  },
+  "edge_perf_sec": {
+    "gold_total": 2,
+    "gold_detected": [
+      "B6-3",
+      "B6-2"
+    ],
+    "gold_tested": [
+      "B6-3",
+      "B6-2"
+    ],
+    "aspects_detected": [
+      "responsive-viewport",
+      "device-emulation"
+    ],
+    "aspects_tested": [
+      "responsive-viewport"
+    ],
+    "hostile_passed": 0,
+    "hostile_total": 0,
+    "aspects_triggered": 2,
+    "aspects_checked": 1
+  },
+  "findings_total": 3,
+  "findings_true": 3,
+  "minutes": 3.9,
+  "reruns_full": 0,
+  "interventions": 0
+}
