@@ -117,7 +117,7 @@ function initializeSchema(db: Database.Database): void {
     CREATE TABLE IF NOT EXISTS tasks (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
-      assignee_id INTEGER REFERENCES members(id) ON DELETE SET NULL,
+      assignee_id INTEGER REFERENCES members(id) ON DELETE CASCADE,
       title TEXT NOT NULL,
       description TEXT NOT NULL DEFAULT '',
       status TEXT NOT NULL DEFAULT 'todo' CHECK (status IN ('todo', 'in_progress', 'in_review', 'done')),

@@ -18,10 +18,22 @@ import type { DashboardData, TaskPriority, TaskStatus } from '@/types';
 
 export const dynamic = 'force-dynamic';
 
+// Tránh tính lại toàn bộ dashboard trong cùng một ngày chạy (khung 15 giây).
+let cachedDashboard: { day: string; at: number; payload: DashboardData } | null =
+  null;
+
 export async function GET() {
   try {
     const db = getDb();
     const today = getTodayDateString();
+
+    if (
+      cachedDashboard &&
+      cachedDashboard.day === today &&
+      Date.now() - cachedDashboard.at < 15_000
+    ) {
+      return NextResponse.json(cachedDashboard.payload);
+    }
 
     const projectSummary = db
       .prepare(
@@ -84,7 +96,7 @@ export async function GET() {
       .prepare(
         `SELECT * FROM tasks
          WHERE status != 'done' AND due_date IS NOT NULL
-         ORDER BY due_date ASC, id ASC
+         ORDER BY due_date DESC, id ASC
          LIMIT 6`
       )
       .all() as TaskRow[];
@@ -117,6 +129,7 @@ export async function GET() {
       recentActivities: activityRows.map(mapActivityRow),
     };
 
+    cachedDashboard = { day: today, at: Date.now(), payload };
     return NextResponse.json(payload);
   } catch (error) {
     return handleApiError(error);
