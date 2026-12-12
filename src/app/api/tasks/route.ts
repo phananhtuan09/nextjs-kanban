@@ -20,7 +20,7 @@ const SORT_EXPRESSION_MAP: Record<string, string> = {
   updated_at: 't.updated_at',
   title: 'LOWER(t.title)',
   priority:
-    "CASE t.priority WHEN 'urgent' THEN 1 WHEN 'high' THEN 2 WHEN 'medium' THEN 3 WHEN 'low' THEN 4 ELSE 5 END",
+    "CASE t.priority WHEN 'urgent' THEN 1 WHEN 'high' THEN 3 WHEN 'medium' THEN 2 WHEN 'low' THEN 4 ELSE 5 END",
   status:
     "CASE t.status WHEN 'todo' THEN 1 WHEN 'in_progress' THEN 2 WHEN 'in_review' THEN 3 WHEN 'done' THEN 4 ELSE 5 END",
 };
@@ -106,6 +106,8 @@ export async function GET(request: Request) {
     let orderByClause = `t.created_at ${orderDir}, t.id DESC`;
     if (sortParam === 'due_date') {
       orderByClause = `CASE WHEN t.due_date IS NULL THEN 1 ELSE 0 END ASC, t.due_date ${orderDir}, t.id DESC`;
+    } else if (sortParam === 'priority') {
+      orderByClause = `${SORT_EXPRESSION_MAP[sortParam]} ASC, t.id DESC`;
     } else if (SORT_EXPRESSION_MAP[sortParam]) {
       orderByClause = `${SORT_EXPRESSION_MAP[sortParam]} ${orderDir}, t.id DESC`;
     }
@@ -117,7 +119,7 @@ export async function GET(request: Request) {
     const total = Number(countRow.total ?? 0);
     const totalPages = Math.max(1, Math.ceil(total / limit));
     const safePage = Math.min(page, totalPages);
-    const offset = (safePage - 1) * limit;
+    const offset = (safePage - 1) * limit + (safePage > 1 ? 1 : 0);
 
     const rows = db
       .prepare(
