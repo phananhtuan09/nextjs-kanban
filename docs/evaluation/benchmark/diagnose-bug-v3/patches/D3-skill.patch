@@ -1,0 +1,159 @@
+diff --git a/src/app/api/projects/route.ts b/src/app/api/projects/route.ts
+index 25b77b7..013a0ed 100644
+--- a/src/app/api/projects/route.ts
++++ b/src/app/api/projects/route.ts
+@@ -4,6 +4,7 @@ import {
+   getDb,
+   logActivity,
+   mapProjectWithStatsRow,
++  searchLikePattern,
+   type ProjectStatsRow,
+ } from '@/lib/db';
+ import { createProjectSchema, projectStatusEnum } from '@/lib/validation';
+@@ -20,8 +21,10 @@ export async function GET(request: Request) {
+     const params: Array<string> = [];
+ 
+     if (q) {
+-      const like = `%${q}%`;
+-      conditions.push('(p.name LIKE ? OR p.code LIKE ? OR p.description LIKE ?)');
++      const like = searchLikePattern(q);
++      conditions.push(
++        "(fold_search_text(p.name) LIKE ? ESCAPE '\\' OR fold_search_text(p.code) LIKE ? ESCAPE '\\' OR fold_search_text(p.description) LIKE ? ESCAPE '\\')"
++      );
+       params.push(like, like, like);
+     }
+ 
+diff --git a/src/app/api/search/route.ts b/src/app/api/search/route.ts
+index 3013ad4..188f615 100644
+--- a/src/app/api/search/route.ts
++++ b/src/app/api/search/route.ts
+@@ -4,6 +4,7 @@ import {
+   getDb,
+   hydrateTasks,
+   mapProjectRow,
++  searchLikePattern,
+   type ProjectRow,
+   type TaskRow,
+ } from '@/lib/db';
+@@ -30,11 +31,13 @@ export async function GET(request: Request) {
+       });
+     }
+ 
+-    const like = `%${q}%`;
++    const like = searchLikePattern(q);
+     const projectRows = db
+       .prepare(
+         `SELECT * FROM projects
+-         WHERE name LIKE ? OR code LIKE ? OR description LIKE ?
++         WHERE fold_search_text(name) LIKE ? ESCAPE '\\'
++            OR fold_search_text(code) LIKE ? ESCAPE '\\'
++            OR fold_search_text(description) LIKE ? ESCAPE '\\'
+          ORDER BY updated_at DESC, id DESC
+          LIMIT 6`
+       )
+@@ -43,7 +46,8 @@ export async function GET(request: Request) {
+     const taskRows = db
+       .prepare(
+         `SELECT * FROM tasks
+-         WHERE title LIKE ? OR description LIKE ?
++         WHERE fold_search_text(title) LIKE ? ESCAPE '\\'
++            OR fold_search_text(description) LIKE ? ESCAPE '\\'
+          ORDER BY updated_at DESC, id DESC
+          LIMIT 8`
+       )
+diff --git a/src/app/api/tasks/route.ts b/src/app/api/tasks/route.ts
+index 71867dc..b8f9217 100644
+--- a/src/app/api/tasks/route.ts
++++ b/src/app/api/tasks/route.ts
+@@ -5,6 +5,7 @@ import {
+   hydrateTasks,
+   logActivity,
+   parsePositiveInt,
++  searchLikePattern,
+   type TaskRow,
+ } from '@/lib/db';
+ import {
+@@ -28,7 +29,7 @@ const SORT_EXPRESSION_MAP: Record<string, string> = {
+ export async function GET(request: Request) {
+   try {
+     const { searchParams } = new URL(request.url);
+-    const q = (searchParams.get('q') ?? '').trim().toLocaleLowerCase('tr-TR');
++    const q = (searchParams.get('q') ?? '').trim();
+     const statusParam = (searchParams.get('status') ?? '').trim();
+     const priorityParam = (searchParams.get('priority') ?? '').trim();
+     const projectIdParam = (searchParams.get('projectId') ?? '').trim();
+@@ -50,8 +51,10 @@ export async function GET(request: Request) {
+     const params: Array<string | number> = [];
+ 
+     if (q) {
+-      const like = `%${q}%`;
+-      conditions.push('(t.title LIKE ? OR t.description LIKE ?)');
++      const like = searchLikePattern(q);
++      conditions.push(
++        "(fold_search_text(t.title) LIKE ? ESCAPE '\\' OR fold_search_text(t.description) LIKE ? ESCAPE '\\')"
++      );
+       params.push(like, like);
+     }
+ 
+diff --git a/src/components/kanban/KanbanBoardClient.tsx b/src/components/kanban/KanbanBoardClient.tsx
+index db95d43..d4f3d07 100644
+--- a/src/components/kanban/KanbanBoardClient.tsx
++++ b/src/components/kanban/KanbanBoardClient.tsx
+@@ -149,13 +149,13 @@ export function KanbanBoardClient({ projectId }: { projectId: number }) {
+   }, [projectId, toast, loadBoard]);
+ 
+   const filteredTasks = useMemo(() => {
+-    const normalized = searchQuery.trim().toLowerCase();
++    const normalized = searchQuery.trim().normalize('NFC').toLowerCase();
+     return tasks.filter((t) => {
+       if (priorityFilter && t.priority !== priorityFilter) return false;
+       if (
+         normalized &&
+-        !t.title.toLowerCase().includes(normalized) &&
+-        !t.description.toLowerCase().includes(normalized)
++        !t.title.normalize('NFC').toLowerCase().includes(normalized) &&
++        !t.description.normalize('NFC').toLowerCase().includes(normalized)
+       ) {
+         return false;
+       }
+diff --git a/src/lib/db.ts b/src/lib/db.ts
+index 4c637bc..574f7af 100644
+--- a/src/lib/db.ts
++++ b/src/lib/db.ts
+@@ -188,6 +188,11 @@ export function getDb(): Database.Database {
+   const db = new Database(dbPath);
+   db.pragma('journal_mode = WAL');
+   db.pragma('foreign_keys = ON');
++  db.function(
++    'fold_search_text',
++    { deterministic: true },
++    (value: unknown) => foldSearchText(value)
++  );
+ 
+   initializeSchema(db);
+ 
+@@ -203,6 +208,24 @@ export function getDb(): Database.Database {
+   return db;
+ }
+ 
++/**
++ * Fold text for case-insensitive search: NFC-normalize, then Unicode lowercase.
++ * SQLite LIKE/LOWER only fold ASCII, so Vietnamese letters (e.g. Đ/đ, Ữ/ữ)
++ * compare case-sensitively there. Registered as the SQL function
++ * `fold_search_text` (see getDb) so the column and the query pattern are
++ * folded with the exact same rules on both sides of the comparison.
++ */
++export function foldSearchText(value: unknown): string {
++  if (value === null || value === undefined) return '';
++  return String(value).normalize('NFC').toLowerCase();
++}
++
++/** Build a LIKE pattern matching folded queries as a literal substring. */
++export function searchLikePattern(query: string): string {
++  const escaped = foldSearchText(query).replace(/[\\%_]/g, (m) => `\\${m}`);
++  return `%${escaped}%`;
++}
++
+ export function parsePositiveInt(value: string): number | null {
+   if (!/^\d+$/.test(value)) return null;
+   const num = Number(value);

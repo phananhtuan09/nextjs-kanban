@@ -1,0 +1,30 @@
+diff --git a/src/app/api/dashboard/route.ts b/src/app/api/dashboard/route.ts
+index 7ffac65..0833be7 100644
+--- a/src/app/api/dashboard/route.ts
++++ b/src/app/api/dashboard/route.ts
+@@ -38,7 +38,7 @@ export async function GET() {
+            COUNT(*) AS total_tasks,
+            SUM(CASE WHEN status = 'in_progress' THEN 1 ELSE 0 END) AS in_progress_tasks,
+            SUM(CASE WHEN status = 'done' THEN 1 ELSE 0 END) AS done_tasks,
+-           SUM(CASE WHEN due_date IS NOT NULL AND due_date < ? THEN 1 ELSE 0 END) AS overdue_tasks
++           SUM(CASE WHEN status != 'done' AND due_date IS NOT NULL AND due_date < ? THEN 1 ELSE 0 END) AS overdue_tasks
+          FROM tasks`
+       )
+       .get(today) as {
+diff --git a/src/lib/constants.ts b/src/lib/constants.ts
+index 72f6691..f22cfd6 100644
+--- a/src/lib/constants.ts
++++ b/src/lib/constants.ts
+@@ -163,7 +163,11 @@ export function formatDateTime(sqliteUtc: string): string {
+ }
+ 
+ export function getTodayDateString(): string {
+-  return new Date().toISOString().slice(0, 10);
++  const date = new Date();
++  const year = date.getFullYear();
++  const month = String(date.getMonth() + 1).padStart(2, '0');
++  const day = String(date.getDate()).padStart(2, '0');
++  return `${year}-${month}-${day}`;
+ }
+ 
+ export function isOverdue(dueDate: string | null, status: TaskStatus): boolean {

@@ -1,0 +1,205 @@
+diff --git a/src/app/api/projects/route.ts b/src/app/api/projects/route.ts
+index 25b77b7..434b2f4 100644
+--- a/src/app/api/projects/route.ts
++++ b/src/app/api/projects/route.ts
+@@ -7,6 +7,10 @@ import {
+   type ProjectStatsRow,
+ } from '@/lib/db';
+ import { createProjectSchema, projectStatusEnum } from '@/lib/validation';
++import {
++  buildAsciiSearchLikePattern,
++  buildSearchLikePattern,
++} from '@/lib/search-text';
+ 
+ export const dynamic = 'force-dynamic';
+ 
+@@ -20,9 +24,14 @@ export async function GET(request: Request) {
+     const params: Array<string> = [];
+ 
+     if (q) {
+-      const like = `%${q}%`;
+-      conditions.push('(p.name LIKE ? OR p.code LIKE ? OR p.description LIKE ?)');
+-      params.push(like, like, like);
++      const like = buildSearchLikePattern(q);
++      const asciiLike = buildAsciiSearchLikePattern(q);
++      conditions.push(
++        "(search_fold(p.name) LIKE ? ESCAPE '\\' OR search_fold(p.code) LIKE ? ESCAPE '\\' OR search_fold(p.description) LIKE ? ESCAPE '\\' " +
++          "OR ((search_fold_ascii(p.name) LIKE ? ESCAPE '\\' OR search_fold_ascii(p.code) LIKE ? ESCAPE '\\' OR search_fold_ascii(p.description) LIKE ? ESCAPE '\\') " +
++          "AND NOT EXISTS (SELECT 1 FROM projects p_any WHERE search_fold(p_any.name) LIKE ? ESCAPE '\\' OR search_fold(p_any.code) LIKE ? ESCAPE '\\' OR search_fold(p_any.description) LIKE ? ESCAPE '\\')))"
++      );
++      params.push(like, like, like, asciiLike, asciiLike, asciiLike, like, like, like);
+     }
+ 
+     if (statusParam) {
+diff --git a/src/app/api/search/route.ts b/src/app/api/search/route.ts
+index 3013ad4..56015cb 100644
+--- a/src/app/api/search/route.ts
++++ b/src/app/api/search/route.ts
+@@ -7,6 +7,10 @@ import {
+   type ProjectRow,
+   type TaskRow,
+ } from '@/lib/db';
++import {
++  buildAsciiSearchLikePattern,
++  buildSearchLikePattern,
++} from '@/lib/search-text';
+ 
+ export const dynamic = 'force-dynamic';
+ 
+@@ -30,24 +34,27 @@ export async function GET(request: Request) {
+       });
+     }
+ 
+-    const like = `%${q}%`;
++    const like = buildSearchLikePattern(q);
++    const asciiLike = buildAsciiSearchLikePattern(q);
+     const projectRows = db
+       .prepare(
+-        `SELECT * FROM projects
+-         WHERE name LIKE ? OR code LIKE ? OR description LIKE ?
+-         ORDER BY updated_at DESC, id DESC
+-         LIMIT 6`
++        'SELECT * FROM projects ' +
++          "WHERE search_fold(name) LIKE ? ESCAPE '\\' OR search_fold(code) LIKE ? ESCAPE '\\' OR search_fold(description) LIKE ? ESCAPE '\\' " +
++          "OR ((search_fold_ascii(name) LIKE ? ESCAPE '\\' OR search_fold_ascii(code) LIKE ? ESCAPE '\\' OR search_fold_ascii(description) LIKE ? ESCAPE '\\') " +
++          "AND NOT EXISTS (SELECT 1 FROM projects p_any WHERE search_fold(p_any.name) LIKE ? ESCAPE '\\' OR search_fold(p_any.code) LIKE ? ESCAPE '\\' OR search_fold(p_any.description) LIKE ? ESCAPE '\\')) " +
++          'ORDER BY updated_at DESC, id DESC LIMIT 6'
+       )
+-      .all(like, like, like) as ProjectRow[];
++      .all(like, like, like, asciiLike, asciiLike, asciiLike, like, like, like) as ProjectRow[];
+ 
+     const taskRows = db
+       .prepare(
+-        `SELECT * FROM tasks
+-         WHERE title LIKE ? OR description LIKE ?
+-         ORDER BY updated_at DESC, id DESC
+-         LIMIT 8`
++        'SELECT * FROM tasks ' +
++          "WHERE search_fold(title) LIKE ? ESCAPE '\\' OR search_fold(description) LIKE ? ESCAPE '\\' " +
++          "OR ((search_fold_ascii(title) LIKE ? ESCAPE '\\' OR search_fold_ascii(description) LIKE ? ESCAPE '\\') " +
++          "AND NOT EXISTS (SELECT 1 FROM tasks t_any WHERE search_fold(t_any.title) LIKE ? ESCAPE '\\' OR search_fold(t_any.description) LIKE ? ESCAPE '\\')) " +
++          'ORDER BY updated_at DESC, id DESC LIMIT 8'
+       )
+-      .all(like, like) as TaskRow[];
++      .all(like, like, asciiLike, asciiLike, like, like) as TaskRow[];
+ 
+     return NextResponse.json({
+       projects: projectRows.map(mapProjectRow),
+diff --git a/src/app/api/tasks/route.ts b/src/app/api/tasks/route.ts
+index 71867dc..2fa6707 100644
+--- a/src/app/api/tasks/route.ts
++++ b/src/app/api/tasks/route.ts
+@@ -12,6 +12,10 @@ import {
+   taskPriorityEnum,
+   taskStatusEnum,
+ } from '@/lib/validation';
++import {
++  buildAsciiSearchLikePattern,
++  buildSearchLikePattern,
++} from '@/lib/search-text';
+ 
+ export const dynamic = 'force-dynamic';
+ 
+@@ -28,7 +32,7 @@ const SORT_EXPRESSION_MAP: Record<string, string> = {
+ export async function GET(request: Request) {
+   try {
+     const { searchParams } = new URL(request.url);
+-    const q = (searchParams.get('q') ?? '').trim().toLocaleLowerCase('tr-TR');
++    const q = (searchParams.get('q') ?? '').trim();
+     const statusParam = (searchParams.get('status') ?? '').trim();
+     const priorityParam = (searchParams.get('priority') ?? '').trim();
+     const projectIdParam = (searchParams.get('projectId') ?? '').trim();
+@@ -50,9 +54,14 @@ export async function GET(request: Request) {
+     const params: Array<string | number> = [];
+ 
+     if (q) {
+-      const like = `%${q}%`;
+-      conditions.push('(t.title LIKE ? OR t.description LIKE ?)');
+-      params.push(like, like);
++      const like = buildSearchLikePattern(q);
++      const asciiLike = buildAsciiSearchLikePattern(q);
++      conditions.push(
++        "(search_fold(t.title) LIKE ? ESCAPE '\\' OR search_fold(t.description) LIKE ? ESCAPE '\\' " +
++          "OR ((search_fold_ascii(t.title) LIKE ? ESCAPE '\\' OR search_fold_ascii(t.description) LIKE ? ESCAPE '\\') " +
++          "AND NOT EXISTS (SELECT 1 FROM tasks t_any WHERE search_fold(t_any.title) LIKE ? ESCAPE '\\' OR search_fold(t_any.description) LIKE ? ESCAPE '\\')))"
++      );
++      params.push(like, like, asciiLike, asciiLike, like, like);
+     }
+ 
+     if (statusParam) {
+diff --git a/src/components/kanban/KanbanBoardClient.tsx b/src/components/kanban/KanbanBoardClient.tsx
+index db95d43..573d9f5 100644
+--- a/src/components/kanban/KanbanBoardClient.tsx
++++ b/src/components/kanban/KanbanBoardClient.tsx
+@@ -40,6 +40,10 @@ import type {
+   TaskStatus,
+   TaskWithRelations,
+ } from '@/types';
++import {
++  foldSearchText,
++  foldSearchTextAscii,
++} from '@/lib/search-text';
+ 
+ interface ProjectBoardResponse {
+   project: ProjectWithStats;
+@@ -149,17 +153,21 @@ export function KanbanBoardClient({ projectId }: { projectId: number }) {
+   }, [projectId, toast, loadBoard]);
+ 
+   const filteredTasks = useMemo(() => {
+-    const normalized = searchQuery.trim().toLowerCase();
++    const normalized = foldSearchText(searchQuery.trim());
++    const asciiNormalized = foldSearchTextAscii(searchQuery.trim());
++    const matchesPrimary = (t: (typeof tasks)[number]) =>
++      !normalized ||
++      foldSearchText(t.title).includes(normalized) ||
++      foldSearchText(t.description).includes(normalized);
++    const matchesAscii = (t: (typeof tasks)[number]) =>
++      !asciiNormalized ||
++      foldSearchTextAscii(t.title).includes(asciiNormalized) ||
++      foldSearchTextAscii(t.description).includes(asciiNormalized);
++    const useAsciiFallback =
++      normalized !== '' && !tasks.some(matchesPrimary);
+     return tasks.filter((t) => {
+       if (priorityFilter && t.priority !== priorityFilter) return false;
+-      if (
+-        normalized &&
+-        !t.title.toLowerCase().includes(normalized) &&
+-        !t.description.toLowerCase().includes(normalized)
+-      ) {
+-        return false;
+-      }
+-      return true;
++      return useAsciiFallback ? matchesAscii(t) : matchesPrimary(t);
+     });
+   }, [tasks, priorityFilter, searchQuery]);
+ 
+diff --git a/src/lib/db.ts b/src/lib/db.ts
+index 4c637bc..986efe5 100644
+--- a/src/lib/db.ts
++++ b/src/lib/db.ts
+@@ -2,6 +2,10 @@ import fs from 'node:fs';
+ import path from 'node:path';
+ import Database from 'better-sqlite3';
+ import { seedDatabase } from '@/lib/seed';
++import {
++  foldSearchText,
++  foldSearchTextAscii,
++} from '@/lib/search-text';
+ import type {
+   Activity,
+   ActivityEntityType,
+@@ -186,6 +190,14 @@ export function getDb(): Database.Database {
+   fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+ 
+   const db = new Database(dbPath);
++  // SQLite lower()/LIKE are ASCII-only; expose the Unicode-aware fold used
++  // for search so columns and queries are folded identically in SQL.
++  db.function('search_fold', { deterministic: true }, (value: unknown) =>
++    typeof value === 'string' ? foldSearchText(value) : ''
++  );
++  db.function('search_fold_ascii', { deterministic: true }, (value: unknown) =>
++    typeof value === 'string' ? foldSearchTextAscii(value) : ''
++  );
+   db.pragma('journal_mode = WAL');
+   db.pragma('foreign_keys = ON');
+ 
