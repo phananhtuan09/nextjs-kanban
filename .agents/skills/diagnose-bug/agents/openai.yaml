@@ -1,0 +1,7 @@
+interface:
+  display_name: "Diagnose Bug"
+  short_description: "Find the root cause with a red repro before fixing a bug"
+  default_prompt: "Use $diagnose-bug to find the root cause of this bug before fixing it."
+
+policy:
+  allow_implicit_invocation: false
