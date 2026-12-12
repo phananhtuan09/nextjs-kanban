@@ -48,9 +48,6 @@ export async function PATCH(request: Request, context: RouteContext) {
         ...values,
         subtaskId
       );
-      db.prepare("UPDATE tasks SET updated_at = datetime('now') WHERE id = ?").run(
-        existing.task_id
-      );
     })();
 
     const updated = db

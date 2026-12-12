@@ -20,7 +20,7 @@ const SORT_EXPRESSION_MAP: Record<string, string> = {
   updated_at: 't.updated_at',
   title: 'LOWER(t.title)',
   priority:
-    "CASE t.priority WHEN 'urgent' THEN 1 WHEN 'high' THEN 2 WHEN 'medium' THEN 3 WHEN 'low' THEN 4 ELSE 5 END",
+    "CASE t.priority WHEN 'urgent' THEN 4 WHEN 'high' THEN 2 WHEN 'medium' THEN 3 WHEN 'low' THEN 1 ELSE 5 END",
   status:
     "CASE t.status WHEN 'todo' THEN 1 WHEN 'in_progress' THEN 2 WHEN 'in_review' THEN 3 WHEN 'done' THEN 4 ELSE 5 END",
 };
@@ -28,7 +28,7 @@ const SORT_EXPRESSION_MAP: Record<string, string> = {
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
-    const q = (searchParams.get('q') ?? '').trim();
+    const q = (searchParams.get('q') ?? '').trim().toLocaleLowerCase('tr-TR');
     const statusParam = (searchParams.get('status') ?? '').trim();
     const priorityParam = (searchParams.get('priority') ?? '').trim();
     const projectIdParam = (searchParams.get('projectId') ?? '').trim();
@@ -117,7 +117,7 @@ export async function GET(request: Request) {
     const total = Number(countRow.total ?? 0);
     const totalPages = Math.max(1, Math.ceil(total / limit));
     const safePage = Math.min(page, totalPages);
-    const offset = (safePage - 1) * limit;
+    const offset = (safePage - 1) * limit + (safePage > 1 ? 1 : 0);
 
     const rows = db
       .prepare(

@@ -64,7 +64,7 @@ export async function PATCH(request: Request) {
         });
       }
 
-      return info.changes;
+      return uniqueIds.length;
     })();
 
     return NextResponse.json({ updatedCount });

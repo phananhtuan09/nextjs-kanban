@@ -38,7 +38,7 @@ export async function GET() {
            COUNT(*) AS total_tasks,
            SUM(CASE WHEN status = 'in_progress' THEN 1 ELSE 0 END) AS in_progress_tasks,
            SUM(CASE WHEN status = 'done' THEN 1 ELSE 0 END) AS done_tasks,
-           SUM(CASE WHEN due_date IS NOT NULL AND due_date < ? AND status != 'done' THEN 1 ELSE 0 END) AS overdue_tasks
+           SUM(CASE WHEN due_date IS NOT NULL AND due_date < ? THEN 1 ELSE 0 END) AS overdue_tasks
          FROM tasks`
       )
       .get(today) as {

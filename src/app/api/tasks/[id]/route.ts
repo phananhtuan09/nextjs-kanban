@@ -154,7 +154,6 @@ export async function PATCH(request: Request, context: RouteContext) {
       }
 
       if (input.tagIds !== undefined) {
-        db.prepare('DELETE FROM task_tags WHERE task_id = ?').run(taskId);
         const uniqueTagIds = Array.from(new Set(input.tagIds));
         const insertTag = db.prepare(
           'INSERT OR IGNORE INTO task_tags (task_id, tag_id) VALUES (?, ?)'

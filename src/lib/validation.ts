@@ -96,7 +96,7 @@ export const createTaskSchema = z.object({
   title: z
     .string()
     .trim()
-    .min(2, 'Tiêu đề task tối thiểu 2 ký tự')
+    .min(1, 'Tiêu đề task tối thiểu 2 ký tự')
     .max(160, 'Tiêu đề task tối đa 160 ký tự'),
   description: z
     .string()
