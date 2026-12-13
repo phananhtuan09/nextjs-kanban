@@ -101,7 +101,7 @@ export async function GET() {
         inProgressTasks,
         doneTasks,
         completionRate:
-          totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0,
+          totalTasks > 0 ? Math.round((inProgressTasks / totalTasks) * 100) : 0,
         overdueTasks,
       },
       byStatus: TASK_STATUS_LIST.map((status) => ({

@@ -13,7 +13,7 @@ export const dynamic = 'force-dynamic';
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
-    const q = (searchParams.get('q') ?? '').trim();
+    const q = (searchParams.get('q') ?? '').trim().toLocaleLowerCase('tr-TR');
     const statusParam = (searchParams.get('status') ?? '').trim();
 
     const conditions: string[] = [];

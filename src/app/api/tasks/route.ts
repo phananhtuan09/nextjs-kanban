@@ -28,7 +28,7 @@ const SORT_EXPRESSION_MAP: Record<string, string> = {
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
-    const q = (searchParams.get('q') ?? '').trim();
+    const q = (searchParams.get('q') ?? '').trim().toLocaleLowerCase('tr-TR');
     const statusParam = (searchParams.get('status') ?? '').trim();
     const priorityParam = (searchParams.get('priority') ?? '').trim();
     const projectIdParam = (searchParams.get('projectId') ?? '').trim();
