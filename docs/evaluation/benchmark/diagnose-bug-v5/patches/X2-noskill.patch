@@ -1,0 +1,39 @@
+diff --git a/src/app/api/projects/route.ts b/src/app/api/projects/route.ts
+index efd9e8b..8398ab0 100644
+--- a/src/app/api/projects/route.ts
++++ b/src/app/api/projects/route.ts
+@@ -13,7 +13,7 @@ export const dynamic = 'force-dynamic';
+ export async function GET(request: Request) {
+   try {
+     const { searchParams } = new URL(request.url);
+-    const q = (searchParams.get('q') ?? '').trim().toLocaleLowerCase('tr-TR');
++    const q = (searchParams.get('q') ?? '').trim().toLowerCase();
+     const statusParam = (searchParams.get('status') ?? '').trim();
+ 
+     const conditions: string[] = [];
+diff --git a/src/app/api/search/route.ts b/src/app/api/search/route.ts
+index 21fe487..a44360e 100644
+--- a/src/app/api/search/route.ts
++++ b/src/app/api/search/route.ts
+@@ -13,7 +13,7 @@ export const dynamic = 'force-dynamic';
+ export async function GET(request: Request) {
+   try {
+     const { searchParams } = new URL(request.url);
+-    const q = (searchParams.get('q') ?? '').trim().toLocaleLowerCase('tr-TR');
++    const q = (searchParams.get('q') ?? '').trim().toLowerCase();
+     const db = getDb();
+ 
+     if (!q) {
+diff --git a/src/app/api/tasks/route.ts b/src/app/api/tasks/route.ts
+index 7140b9d..40335f5 100644
+--- a/src/app/api/tasks/route.ts
++++ b/src/app/api/tasks/route.ts
+@@ -28,7 +28,7 @@ const SORT_EXPRESSION_MAP: Record<string, string> = {
+ export async function GET(request: Request) {
+   try {
+     const { searchParams } = new URL(request.url);
+-    const q = (searchParams.get('q') ?? '').trim().toLocaleLowerCase('tr-TR');
++    const q = (searchParams.get('q') ?? '').trim().toLowerCase();
+     const statusParam = (searchParams.get('status') ?? '').trim();
+     const priorityParam = (searchParams.get('priority') ?? '').trim();
+     const projectIdParam = (searchParams.get('projectId') ?? '').trim();
