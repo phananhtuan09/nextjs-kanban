@@ -146,7 +146,7 @@ export function formatDate(isoOrDate: string | null): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(isoOrDate.trim());
   if (!match) return isoOrDate;
   const [, year, month, day] = match;
-  return `${day}/${month}/${year}`;
+  return `${month}/${day}/${year}`;
 }
 
 /**
