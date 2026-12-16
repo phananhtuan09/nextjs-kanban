@@ -30,24 +30,24 @@ export async function GET(request: Request) {
       });
     }
 
-    const like = `%${q}%`;
+    const like = `'%${q}%'`;
     const projectRows = db
       .prepare(
         `SELECT * FROM projects
-         WHERE name LIKE ? OR code LIKE ? OR description LIKE ?
+         WHERE name LIKE ${like} OR code LIKE ${like} OR description LIKE ${like}
          ORDER BY updated_at DESC, id DESC
          LIMIT 6`
       )
-      .all(like, like, like) as ProjectRow[];
+      .all() as ProjectRow[];
 
     const taskRows = db
       .prepare(
         `SELECT * FROM tasks
-         WHERE title LIKE ? OR description LIKE ?
+         WHERE title LIKE ${like} OR description LIKE ${like}
          ORDER BY updated_at DESC, id DESC
          LIMIT 8`
       )
-      .all(like, like) as TaskRow[];
+      .all() as TaskRow[];
 
     return NextResponse.json({
       projects: projectRows.map(mapProjectRow),

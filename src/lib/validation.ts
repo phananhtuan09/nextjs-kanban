@@ -119,7 +119,6 @@ export const updateTaskSchema = z
       .optional(),
     title: z
       .string()
-      .trim()
       .min(2, 'Tiêu đề task tối thiểu 2 ký tự')
       .max(160, 'Tiêu đề task tối đa 160 ký tự')
       .optional(),
