@@ -198,7 +198,6 @@ export function TasksClient() {
       .then((res) => {
         setTasks(res.data);
         setPagination(res.pagination);
-        setSelectedIds([]);
         setLoadedKey(currentQueryString);
       })
       .catch((error: unknown) => {

@@ -233,7 +233,6 @@ export function TaskDetailClient({ taskId }: { taskId: number }) {
         method: 'POST',
         body: JSON.stringify({ title: subtaskTitle.trim() }),
       });
-      setSubtaskTitle('');
       await loadAll();
       toast.success('Đã thêm subtask');
     } catch (error) {

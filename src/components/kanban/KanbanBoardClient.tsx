@@ -177,14 +177,14 @@ export function KanbanBoardClient({ projectId }: { projectId: number }) {
   }, [filteredTasks]);
 
   const liveProgress = useMemo(() => {
-    const total = tasks.length;
-    const done = tasks.filter((t) => t.status === 'done').length;
+    const total = filteredTasks.length;
+    const done = tasksByStatus.done.length;
     return {
       total,
       done,
       percent: total > 0 ? Math.round((done / total) * 100) : 0,
     };
-  }, [tasks]);
+  }, [filteredTasks, tasksByStatus]);
 
   /**
    * Optimistic UI update + Rollback nếu PATCH thất bại
@@ -231,10 +231,7 @@ export function KanbanBoardClient({ projectId }: { projectId: number }) {
     }
   };
 
-  const handleInlineCreate = async (
-    event: React.FormEvent,
-    columnStatus: TaskStatus
-  ) => {
+  const handleInlineCreate = async (event: React.FormEvent) => {
     event.preventDefault();
     const title = inlineTitle.trim();
     if (title.length < 2) {
@@ -249,7 +246,6 @@ export function KanbanBoardClient({ projectId }: { projectId: number }) {
         body: JSON.stringify({
           projectId,
           title,
-          status: columnStatus,
           priority: 'medium',
         }),
       });
@@ -576,7 +572,7 @@ export function KanbanBoardClient({ projectId }: { projectId: number }) {
               <div className="mt-3">
                 {addingColumn === columnStatus ? (
                   <form
-                    onSubmit={(e) => void handleInlineCreate(e, columnStatus)}
+                    onSubmit={(e) => void handleInlineCreate(e)}
                     className="space-y-2 rounded-xl border border-slate-200 bg-white p-2.5 dark:border-slate-700 dark:bg-slate-900"
                   >
                     <input
