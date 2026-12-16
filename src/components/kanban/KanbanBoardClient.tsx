@@ -545,7 +545,7 @@ export function KanbanBoardClient({ projectId }: { projectId: number }) {
 
                         {/* Accessible quick-move status selector */}
                         <div
-                          className="mt-2 pt-1"
+                          className="mt-2 hidden pt-1 md:block"
                           onClick={(e) => e.stopPropagation()}
                         >
                           <select

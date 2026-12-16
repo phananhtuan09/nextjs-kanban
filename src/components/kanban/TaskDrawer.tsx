@@ -445,9 +445,12 @@ function TaskDrawerBody({
                   {formatDateTime(comment.createdAt)}
                 </span>
               </div>
-              <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-                {comment.content}
-              </p>
+              <p
+                className="mt-1 text-sm text-slate-600 dark:text-slate-300"
+                dangerouslySetInnerHTML={{
+                  __html: comment.content.replace(/\n/g, '<br />'),
+                }}
+              />
             </div>
           ))}
         </div>

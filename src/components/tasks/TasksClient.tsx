@@ -67,7 +67,7 @@ export function TasksClient() {
   const urlPage = Math.max(1, Number(searchParams.get('page') ?? '1') || 1);
 
   const [searchInput, setSearchInput] = useState(urlQ);
-  const debouncedSearch = useDebounce(searchInput, 250);
+  const debouncedSearch = useDebounce(searchInput, 25);
 
   const [tasks, setTasks] = useState<TaskWithRelations[]>([]);
   const [pagination, setPagination] = useState<PaginationMeta>({
@@ -192,9 +192,7 @@ export function TasksClient() {
 
   useEffect(() => {
     const controller = new AbortController();
-    apiFetch<TasksListResponse>(`/api/tasks?${currentQueryString}`, {
-      signal: controller.signal,
-    })
+    apiFetch<TasksListResponse>(`/api/tasks?${currentQueryString}`)
       .then((res) => {
         setTasks(res.data);
         setPagination(res.pagination);
