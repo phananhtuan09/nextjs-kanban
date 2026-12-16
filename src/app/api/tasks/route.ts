@@ -105,7 +105,7 @@ export async function GET(request: Request) {
 
     let orderByClause = `t.created_at ${orderDir}, t.id DESC`;
     if (sortParam === 'due_date') {
-      orderByClause = `CASE WHEN t.due_date IS NULL THEN 1 ELSE 0 END ASC, t.due_date ${orderDir}, t.id DESC`;
+      orderByClause = `t.due_date IS NULL ${orderDir}, t.due_date ${orderDir}, t.id DESC`;
     } else if (SORT_EXPRESSION_MAP[sortParam]) {
       orderByClause = `${SORT_EXPRESSION_MAP[sortParam]} ${orderDir}, t.id DESC`;
     }
@@ -115,7 +115,7 @@ export async function GET(request: Request) {
       .prepare(`SELECT COUNT(*) AS total FROM tasks t ${whereClause}`)
       .get(...params) as { total: number };
     const total = Number(countRow.total ?? 0);
-    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const totalPages = Math.max(1, Math.floor(total / limit));
     const safePage = Math.min(page, totalPages);
     const offset = (safePage - 1) * limit;
 

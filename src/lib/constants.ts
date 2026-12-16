@@ -174,7 +174,7 @@ export function isOverdue(dueDate: string | null, status: TaskStatus): boolean {
   if (!dueDate || status === 'done') return false;
   const datePart = dueDate.slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(datePart)) return false;
-  return datePart < getTodayDateString();
+  return datePart <= getTodayDateString();
 }
 
 export function getInitials(name: string): string {
