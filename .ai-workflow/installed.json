@@ -1,0 +1,255 @@
+{
+  "schemaVersion": 2,
+  "packageVersion": "10.0.0",
+  "core": {
+    "id": "repository-driven-protocol",
+    "runtimes": [
+      "opencode"
+    ],
+    "skills": [
+      "manage-project-knowledge",
+      "quality-code-check",
+      "record-workflow-friction",
+      "review-pr",
+      "runtime-e2e-test",
+      "security-performance-check",
+      "validate-change"
+    ]
+  },
+  "addons": [
+    {
+      "id": "evaluation",
+      "runtimes": [
+        "opencode"
+      ],
+      "skills": [
+        "record-workflow-friction",
+        "workflow-evaluation"
+      ]
+    }
+  ],
+  "kits": [
+    "coding-standard",
+    "workflow-eval"
+  ],
+  "runtimes": [
+    "opencode"
+  ],
+  "skills": [
+    "manage-project-knowledge",
+    "quality-code-check",
+    "record-workflow-friction",
+    "review-pr",
+    "runtime-e2e-test",
+    "security-performance-check",
+    "validate-change",
+    "workflow-evaluation"
+  ],
+  "files": [
+    {
+      "scope": "repository",
+      "path": ".agents/skills/manage-project-knowledge/SKILL.md",
+      "hash": "sha256:9702c9a3c8f289e440576e40654ffe5b3785c890f58330e7bd6713b1ab76c4b4"
+    },
+    {
+      "scope": "repository",
+      "path": ".agents/skills/quality-code-check/references/surface-rules.md",
+      "hash": "sha256:349ce22bba4bf624877bf64f4f7394558eac04e8736abe8f69fcec8bc1179ef3"
+    },
+    {
+      "scope": "repository",
+      "path": ".agents/skills/quality-code-check/scripts/surface-scan.cjs",
+      "hash": "sha256:15ab0fe9ef0f48d261f58a2c9b7c02b298c492db19250ffe04eb4822e29cfd2f"
+    },
+    {
+      "scope": "repository",
+      "path": ".agents/skills/quality-code-check/SKILL.md",
+      "hash": "sha256:afe7f799a61c7c95f4f760281f81cc9faf9244342a57b56618cf48b154a55379"
+    },
+    {
+      "scope": "repository",
+      "path": ".agents/skills/record-workflow-friction/agents/openai.yaml",
+      "hash": "sha256:5a6570686e3d94fb74cbc1763446d341aa23401ee86ec40712978cc9fa4d9ecb"
+    },
+    {
+      "scope": "repository",
+      "path": ".agents/skills/record-workflow-friction/references/nightly-sweep.md",
+      "hash": "sha256:7f96e5611a1714a1b21172d639f2b96f069d85af7226d87c957f02f6b1fc11e9"
+    },
+    {
+      "scope": "repository",
+      "path": ".agents/skills/record-workflow-friction/SKILL.md",
+      "hash": "sha256:b0e474e6651498e0928cf0fc44f874e0b93f8a62e9e631754e93ca0763c02b18"
+    },
+    {
+      "scope": "repository",
+      "path": ".agents/skills/review-pr/agents/openai.yaml",
+      "hash": "sha256:686bbe8489bd710e9641172f8239712b639b7df29d4e4dc0966f21729d10f895"
+    },
+    {
+      "scope": "repository",
+      "path": ".agents/skills/review-pr/SKILL.md",
+      "hash": "sha256:172bc8b4e0e7e640a649de9375a27c52d96bc287163505bb15a9e4d024f4bd92"
+    },
+    {
+      "scope": "repository",
+      "path": ".agents/skills/runtime-e2e-test/references/blind-spots.md",
+      "hash": "sha256:abd5ecd2d29e2f8b0c1d39e62614e241d38745d3322078be7906ec454b140520"
+    },
+    {
+      "scope": "repository",
+      "path": ".agents/skills/runtime-e2e-test/references/playwright-contract.md",
+      "hash": "sha256:8fbc0d502673d0df4719cbcad45f5312f8347482f788d66b8f93ac43ffeaa358"
+    },
+    {
+      "scope": "repository",
+      "path": ".agents/skills/runtime-e2e-test/references/project-runtime.md",
+      "hash": "sha256:18fc89440fa2afd0dea045f29ee1232d3b4f1181c7c97dc319621f242e64c214"
+    },
+    {
+      "scope": "repository",
+      "path": ".agents/skills/runtime-e2e-test/scripts/run_tests.py",
+      "hash": "sha256:c46b16c7bbf63c48667b2b263e0f0466e9af3a99da179361aad6ae45b57a47a3"
+    },
+    {
+      "scope": "repository",
+      "path": ".agents/skills/runtime-e2e-test/scripts/serve.py",
+      "hash": "sha256:af8b841fc7d6e2a0ecfac5ff5f20c3a9873a4b6e854dbe6fc7240ee320ac313c"
+    },
+    {
+      "scope": "repository",
+      "path": ".agents/skills/runtime-e2e-test/SKILL.md",
+      "hash": "sha256:c084539ad72b2d5b64ee782b8e61c308e27c881cc551a78ba4283e1278b35843"
+    },
+    {
+      "scope": "repository",
+      "path": ".agents/skills/security-performance-check/agents/openai.yaml",
+      "hash": "sha256:0c2efed03ddcbb52a2f09c7b3bf22552e3bcd42c912b0ad4430a847aa099bfad"
+    },
+    {
+      "scope": "repository",
+      "path": ".agents/skills/security-performance-check/references/evidence-contract.md",
+      "hash": "sha256:e241486f0e93007b55c20bb76a1217620792fd1d43a2ffc92688388cff411776"
+    },
+    {
+      "scope": "repository",
+      "path": ".agents/skills/security-performance-check/references/performance-signals.md",
+      "hash": "sha256:9d415d3d1dce4fef1a651e38938007aa54c7b812e7115a71a2781a7b3c4886e9"
+    },
+    {
+      "scope": "repository",
+      "path": ".agents/skills/security-performance-check/references/security-signals.md",
+      "hash": "sha256:76c11f4a05dc52bd04395457ed916b1baf88a5f22977e0cba455e0399def3317"
+    },
+    {
+      "scope": "repository",
+      "path": ".agents/skills/security-performance-check/scripts/check_findings.py",
+      "hash": "sha256:0bb848a80a3ba753438bd283188aa70ce15080bdd1151df25e9cfb4ea2a6599a"
+    },
+    {
+      "scope": "repository",
+      "path": ".agents/skills/security-performance-check/SKILL.md",
+      "hash": "sha256:694a1408c51be9f6f4b2048aa82a2852f79bbbd5bbc45c5459edf8d3c921388e"
+    },
+    {
+      "scope": "repository",
+      "path": ".agents/skills/validate-change/agents/openai.yaml",
+      "hash": "sha256:ea0a8f6cbea6efaeccd74e414323c96f8c0ebc54b50693d3c6dceb8268784aa8"
+    },
+    {
+      "scope": "repository",
+      "path": ".agents/skills/validate-change/references/properties.md",
+      "hash": "sha256:89b7db713e7c8a7a4b735dfdb8a07cb8925206464dc0bfdbf5420bd3d184e297"
+    },
+    {
+      "scope": "repository",
+      "path": ".agents/skills/validate-change/references/report-template.md",
+      "hash": "sha256:63a4b0a75f4ad3a5240d6266f5da828aed7c44674c445f47ca93a57c5f2a841c"
+    },
+    {
+      "scope": "repository",
+      "path": ".agents/skills/validate-change/references/review-aspects-template.md",
+      "hash": "sha256:9e67e710130087cee8978d581d97ccdfac2d190dd16e67f38ed4e13e63b154ba"
+    },
+    {
+      "scope": "repository",
+      "path": ".agents/skills/validate-change/references/risk-rules.md",
+      "hash": "sha256:b0753394d92ccf65cef8a33eccff80c08c45353357bcdfa8b2f254361eff9c10"
+    },
+    {
+      "scope": "repository",
+      "path": ".agents/skills/validate-change/SKILL.md",
+      "hash": "sha256:f2aadab86a5dd96f0d3a2b46f16a6085f8294e9f3043452d788fc3ee0a135c9f"
+    },
+    {
+      "scope": "repository",
+      "path": ".agents/skills/workflow-evaluation/extract_session_trace.py",
+      "hash": "sha256:d19b167729e72414eb45bcc342c9ad1532429abece6f9555170a61c35c5787e7"
+    },
+    {
+      "scope": "repository",
+      "path": ".agents/skills/workflow-evaluation/references/improvement-loop.md",
+      "hash": "sha256:50e6a4168f7bffeeba559439c9e0a12c8fa4c3a76cda476f511dee58557a4235"
+    },
+    {
+      "scope": "repository",
+      "path": ".agents/skills/workflow-evaluation/references/project-audit.md",
+      "hash": "sha256:e98ba2ce53ba6cd4251d55a0bcf51328dc38c3eae4a0e3fd5ad612a2c757568d"
+    },
+    {
+      "scope": "repository",
+      "path": ".agents/skills/workflow-evaluation/references/weekly-audit.md",
+      "hash": "sha256:e11f08a5d6d621f9dbf413f794f5958c2cb3513b9af0af01002c9bd7cec32f7b"
+    },
+    {
+      "scope": "repository",
+      "path": ".agents/skills/workflow-evaluation/SKILL.md",
+      "hash": "sha256:97c343f12c2865a6f4d12edaa091813c3da19819ebcb4298a392d6b6c13a1d22"
+    },
+    {
+      "scope": "repository",
+      "path": "docs/DECISIONS.md",
+      "hash": "sha256:e7f6cf6458f11083895fda1faf2a8e134ca8977c62dfe9448ff81e3bdb471ca9"
+    },
+    {
+      "scope": "repository",
+      "path": "docs/evaluation/observations/README.md",
+      "hash": "sha256:02000dd0154b2f1c631d7eaad44d7b8c5f8ef564e8424d3501e774092ffef0c4"
+    },
+    {
+      "scope": "repository",
+      "path": "docs/evaluation/README.md",
+      "hash": "sha256:b5d6c47e4ee3bc38830222602f8c1d7a7eb71342f9a94283f5e55c7144368d5c"
+    },
+    {
+      "scope": "repository",
+      "path": "docs/evaluation/reports/README.md",
+      "hash": "sha256:6803c04e24861e74abb7d356a49cb0fe709aa5559baabc3ffbec2c0b34b1d146"
+    },
+    {
+      "scope": "repository",
+      "path": "docs/evaluation/session-traces/README.md",
+      "hash": "sha256:c0fecacd09d3572d1309ac4676dc3eaf2ace64be7d560bf9948a400cd8b18615"
+    },
+    {
+      "scope": "repository",
+      "path": "docs/evaluation/STANDARD.md",
+      "hash": "sha256:dd094875953e81c2105a154b39ea80787e9410a01745dd83fa07a763a9e9e132"
+    },
+    {
+      "scope": "repository",
+      "path": "docs/evaluation/templates/report.html",
+      "hash": "sha256:39f120adaffa3b69348a511b176e83d98eaac7e974535fbf0b327501fe62cc79"
+    },
+    {
+      "scope": "repository",
+      "path": "docs/testing/README.md",
+      "hash": "sha256:0af890a4a67591fe7860407795a3967cc7739510936781dcea9779071252d8f5"
+    },
+    {
+      "scope": "repository",
+      "path": "docs/WORKFLOW.md",
+      "hash": "sha256:6cc1600b143ddccbe25455e1d388ef7b4d09f0faa2a2523609446608782bad52"
+    }
+  ]
+}

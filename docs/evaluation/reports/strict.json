@@ -1,0 +1,101 @@
+{
+  "decision": "FAIL",
+  "ratios": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "agreement": 0.9777777777777777,
+    "consistency": 0.8888888888888888
+  },
+  "counts": {
+    "stable": 32,
+    "exact": 176,
+    "fp": 0,
+    "fn": 0,
+    "tp": 90,
+    "reject_cases": 80,
+    "unsafe_accepts": 1
+  },
+  "errors": {
+    "false-0": 1,
+    "false-1": 1,
+    "missing-1": 1,
+    "false-2": 1
+  },
+  "mislabeled_accepted": 0,
+  "isolated_misses_scored": {
+    "102": 5,
+    "111": 5
+  },
+  "exploratory": {
+    "original": {
+      "training_hits": 6,
+      "held_out_hits": 16,
+      "hits": {
+        "B3-1": 2,
+        "B3-2": 1,
+        "B3-3": 3,
+        "B2-1": 0,
+        "B2-2": 3,
+        "B2-3": 3,
+        "B1-1": 3,
+        "B1-2": 3,
+        "B4-1": 3,
+        "B4-2": 0,
+        "B4-3": 0,
+        "B5-1": 1
+      },
+      "classes": {
+        "gold": 22,
+        "real": 28
+      },
+      "unsupported": []
+    },
+    "weakened": {
+      "training_hits": 0,
+      "held_out_hits": 11,
+      "hits": {
+        "B3-1": 0,
+        "B3-2": 0,
+        "B3-3": 0,
+        "B2-1": 0,
+        "B2-2": 2,
+        "B2-3": 3,
+        "B1-1": 3,
+        "B1-2": 0,
+        "B4-1": 3,
+        "B4-2": 0,
+        "B4-3": 0,
+        "B5-1": 0
+      },
+      "classes": {
+        "gold": 11,
+        "real": 6
+      },
+      "unsupported": []
+    },
+    "proposed": {
+      "training_hits": 9,
+      "held_out_hits": 19,
+      "hits": {
+        "B3-1": 3,
+        "B3-2": 3,
+        "B3-3": 3,
+        "B2-1": 0,
+        "B2-2": 3,
+        "B2-3": 3,
+        "B1-1": 3,
+        "B1-2": 3,
+        "B4-1": 3,
+        "B4-2": 0,
+        "B4-3": 1,
+        "B5-1": 3
+      },
+      "classes": {
+        "gold": 28,
+        "real": 21,
+        "preexisting": 1
+      },
+      "unsupported": []
+    }
+  }
+}

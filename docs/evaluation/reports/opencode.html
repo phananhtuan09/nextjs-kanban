@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Kiểm tra OpenCode trên nextjs-kanban</title>
+  <style>
+    :root {
+      --ink: #17211b;
+      --muted: #657069;
+      --paper: #f4f0e7;
+      --surface: #fffdf8;
+      --line: #d9d4c8;
+      --navy: #17324d;
+      --navy-soft: #e8eff4;
+      --coral: #db5a42;
+      --coral-soft: #fff0eb;
+      --amber: #ad6b08;
+      --amber-soft: #fff7df;
+      --green: #25745a;
+      --green-soft: #e9f6ef;
+      --red: #a93232;
+      --red-soft: #fcecec;
+      --shadow: 0 18px 52px rgba(38, 42, 37, 0.10);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      background:
+        radial-gradient(circle at 10% 0%, rgba(219, 90, 66, 0.09), transparent 28rem),
+        linear-gradient(180deg, #eee9df 0, var(--paper) 32rem);
+      color: var(--ink);
+      font-family: "Aptos", "Segoe UI", sans-serif;
+      font-size: 16px;
+      line-height: 1.55;
+    }
+
+    a { color: var(--navy); text-underline-offset: 3px; }
+    a:focus-visible, summary:focus-visible {
+      outline: 3px solid rgba(219, 90, 66, 0.42);
+      outline-offset: 4px;
+    }
+
+    h1, h2, h3 {
+      margin-top: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      line-height: 1.12;
+    }
+
+    h1 { margin-bottom: 10px; font-size: clamp(2.5rem, 7vw, 5.5rem); letter-spacing: -0.045em; }
+    h2 { margin-bottom: 18px; font-size: clamp(1.65rem, 4vw, 2.55rem); letter-spacing: -0.025em; }
+    h3 { margin-bottom: 8px; font-size: 1.18rem; }
+    p { margin: 0 0 1rem; }
+
+    code, pre { font-family: "SFMono-Regular", Consolas, monospace; }
+    code { padding: 0.12rem 0.35rem; border-radius: 4px; background: #ece9e1; font-size: 0.9em; }
+    pre {
+      overflow-x: auto;
+      padding: 16px;
+      border-radius: 8px;
+      background: #16202a;
+      color: #f8fafc;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .shell { width: min(1180px, calc(100% - 32px)); margin: 24px auto 64px; }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      min-height: 420px;
+      padding: clamp(28px, 7vw, 72px);
+      border-radius: 2px 2px 28px 2px;
+      background: var(--navy);
+      color: #fffdf8;
+      box-shadow: var(--shadow);
+    }
+
+    .hero::after {
+      position: absolute;
+      right: -7rem;
+      bottom: -11rem;
+      width: 28rem;
+      height: 28rem;
+      border: 4rem solid rgba(255, 253, 248, 0.07);
+      border-radius: 50%;
+      content: "";
+    }
+
+    .kicker {
+      margin-bottom: 36px;
+      color: #ffb49f;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+    }
+
+    .hero-copy { position: relative; z-index: 1; max-width: 830px; }
+    .hero-summary { max-width: 700px; color: #dce6ef; font-size: clamp(1rem, 2vw, 1.2rem); }
+
+    .hero-meta {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 24px;
+      margin-top: 44px;
+      color: #c8d5df;
+      font-size: 0.9rem;
+    }
+
+    .hero-meta strong { color: #fff; }
+
+    .decision-label {
+      display: inline-flex;
+      margin-top: 22px;
+      padding: 9px 14px;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      font-weight: 800;
+    }
+
+    .quick-nav {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      margin: 16px 0 32px;
+      padding: 10px 0;
+    }
+
+    .quick-nav a {
+      flex: 0 0 auto;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(255, 253, 248, 0.72);
+      color: var(--ink);
+      font-size: 0.86rem;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .panel {
+      margin-top: 20px;
+      padding: clamp(22px, 5vw, 44px);
+      border: 1px solid var(--line);
+      background: var(--surface);
+      box-shadow: 0 8px 30px rgba(38, 42, 37, 0.05);
+    }
+
+    .panel:nth-of-type(odd) { border-radius: 2px 24px 2px 2px; }
+    .panel:nth-of-type(even) { border-radius: 24px 2px 2px 2px; }
+
+    .section-intro { max-width: 720px; color: var(--muted); }
+
+    .decision-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.65fr);
+      gap: clamp(24px, 5vw, 56px);
+      align-items: start;
+    }
+
+    .decision-statement {
+      max-width: 780px;
+      margin-bottom: 24px;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(1.35rem, 3vw, 2rem);
+      line-height: 1.35;
+    }
+
+    .human-action {
+      padding: 20px;
+      border-left: 5px solid var(--coral);
+      background: var(--coral-soft);
+    }
+
+    .human-action strong { display: block; margin-bottom: 6px; color: #8b2e20; }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .metric {
+      min-height: 116px;
+      padding: 17px;
+      border-top: 3px solid var(--navy);
+      background: var(--navy-soft);
+    }
+
+    .metric-label { color: var(--muted); font-size: 0.76rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
+    .metric-value { display: block; margin-top: 12px; font-size: 1.35rem; font-weight: 850; line-height: 1.15; }
+    .metric-note { display: block; margin-top: 7px; color: var(--muted); font-size: 0.8rem; }
+
+    .visual-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .visual-card { grid-column: span 4; min-height: 210px; padding: 22px; border: 1px solid var(--line); background: #faf7f0; }
+    .visual-card.wide { grid-column: span 8; }
+    .visual-card h3 { font-family: "Aptos", "Segoe UI", sans-serif; font-size: 0.98rem; }
+
+    .ring {
+      --value: 0;
+      --ring-color: var(--green);
+      display: grid;
+      width: 124px;
+      height: 124px;
+      margin: 18px auto 0;
+      place-items: center;
+      border-radius: 50%;
+      background: conic-gradient(var(--ring-color) calc(var(--value) * 1%), #ddd7ca 0);
+    }
+
+    .ring::before {
+      grid-area: 1 / 1;
+      width: 88px;
+      height: 88px;
+      border-radius: 50%;
+      background: #faf7f0;
+      content: "";
+    }
+
+    .ring-value { z-index: 1; font-size: 1.12rem; font-weight: 850; text-align: center; }
+    .ring-value small { display: block; color: var(--muted); font-size: 0.68rem; font-weight: 700; }
+
+    .stacked-bar { display: flex; overflow: hidden; height: 22px; margin-top: 28px; border-radius: 2px; background: #ddd7ca; }
+    .stacked-bar > span { min-width: 2px; }
+    .seg-critical { background: var(--red); }
+    .seg-high { background: var(--coral); }
+    .seg-medium { background: #d89a33; }
+    .seg-low { background: var(--green); }
+
+    .legend { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 16px; color: var(--muted); font-size: 0.82rem; }
+    .legend span::before { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; background: var(--legend); content: ""; }
+
+    .finding-list { display: grid; gap: 12px; }
+    .finding {
+      display: grid;
+      grid-template-columns: 84px minmax(0, 1fr) minmax(220px, 0.48fr);
+      gap: 20px;
+      padding: 22px 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .finding:first-child { border-top: 0; }
+    .finding-id { font-weight: 900; }
+    .finding-action { padding: 14px; background: var(--navy-soft); font-size: 0.9rem; }
+
+    .badge {
+      display: inline-block;
+      margin-top: 7px;
+      padding: 4px 8px;
+      border: 1px solid currentColor;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 850;
+    }
+
+    .critical { color: var(--red); }
+    .high { color: #b6402d; }
+    .medium { color: var(--amber); }
+    .low, .pass { color: var(--green); }
+
+    .comparison {
+      display: grid;
+      grid-template-columns: minmax(130px, 0.38fr) 1fr auto;
+      gap: 10px 16px;
+      align-items: center;
+      margin-top: 18px;
+    }
+
+    .bar-track { height: 12px; background: #e2ddd2; }
+    .bar-fill { width: var(--value); height: 100%; background: var(--navy); }
+    .bar-fill.after { background: var(--green); }
+    .delta { min-width: 70px; font-weight: 850; text-align: right; }
+
+    .action-list { counter-reset: action; display: grid; gap: 10px; padding: 0; list-style: none; }
+    .action-list > li {
+      counter-increment: action;
+      display: grid;
+      grid-template-columns: 42px minmax(0, 1fr);
+      gap: 14px;
+      padding: 18px;
+      border: 1px solid var(--line);
+      background: #faf7f0;
+    }
+
+    .action-list > li::before {
+      display: grid;
+      width: 34px;
+      height: 34px;
+      place-items: center;
+      border-radius: 50%;
+      background: var(--coral);
+      color: white;
+      font-weight: 900;
+      content: counter(action);
+    }
+
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .split-card { padding: 20px; border: 1px solid var(--line); }
+
+    details { margin-top: 10px; border-top: 1px solid var(--line); }
+    summary { min-height: 52px; padding: 16px 0; cursor: pointer; font-weight: 800; }
+    .details-body { padding: 0 0 20px; color: #3f4943; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 0.9rem; }
+    th, td { padding: 11px 12px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+    th { background: #ece8df; }
+
+    .footer { padding: 28px 8px; color: var(--muted); font-size: 0.82rem; text-align: center; }
+
+    @media (max-width: 860px) {
+      .decision-layout, .split { grid-template-columns: 1fr; }
+      .visual-card, .visual-card.wide { grid-column: span 12; }
+      .finding { grid-template-columns: 72px 1fr; }
+      .finding-action { grid-column: 2; }
+    }
+
+    @media (max-width: 560px) {
+      .shell { width: min(100% - 18px, 1180px); margin-top: 9px; }
+      .hero { min-height: auto; border-radius: 2px 2px 18px 2px; }
+      .metric-grid { grid-template-columns: 1fr; }
+      .finding { grid-template-columns: 1fr; gap: 8px; }
+      .finding-action { grid-column: auto; }
+      .comparison { grid-template-columns: 1fr auto; }
+      .comparison .bar-track { grid-column: 1 / -1; }
+    }
+
+    @media print {
+      body { background: #fff; font-size: 10.5pt; }
+      .shell { width: 100%; margin: 0; }
+      .hero { min-height: auto; background: #fff; color: #000; border: 2px solid #000; box-shadow: none; }
+      .hero-summary, .hero-meta { color: #333; }
+      .hero-meta strong { color: #000; }
+      .quick-nav { display: none; }
+      .panel { box-shadow: none; break-inside: avoid; }
+      details { break-inside: avoid; }
+    }
+  table{border-collapse:collapse;width:100%}td,th{white-space:nowrap;text-align:left;padding:10px;border-bottom:1px solid var(--line)}.panel{overflow-wrap:anywhere}.metric-value{font-size:1.2rem;overflow-wrap:anywhere}</style>
+</head>
+<body>
+  <main class="shell">
+    <header class="hero">
+      <div class="hero-copy">
+        <p class="kicker">Trace-first workflow evaluation · Báo cáo hành vi</p>
+        <h1>OpenCode trên Next.js Kanban</h1>
+        <p class="hero-summary">Đọc được cả năm phiên và đủ 291 cặp gọi công cụ – kết quả. Khâu đánh giá vẫn bỏ sót lỗi trạng thái bộ lọc trên PR #8.</p>
+        <span class="decision-label">Cần thêm bằng chứng</span>
+      </div>
+      <div class="hero-meta">
+        <span><strong>Phiên bản:</strong> 2973f23 · PR #129</span>
+        <span><strong>Mục tiêu:</strong> Kiểm tra cài đặt, trích xuất và kết luận trên PR</span>
+        <span><strong>Chiến lược:</strong> Trace-first · chạy lại cùng bộ đề</span>
+        <span><strong>Ngày:</strong> 19/12/2026</span>
+        <span><strong>Runtime:</strong> Paseo · OpenCode · DeepSeek V4.1 Flash 1214</span>
+      </div>
+    </header>
+
+    <nav class="quick-nav" aria-label="Đi tới nội dung chính">
+      <a href="#decision-summary">Quyết định</a>
+      <a href="#session-behavior">Hành vi session</a>
+      <a href="#key-findings">Finding chính</a>
+      <a href="#cause-attribution">Nguyên nhân</a>
+      <a href="#improvement-impact">Cải thiện</a>
+      <a href="#action-plan">Hành động</a>
+      <a href="#scope-limitations">Giới hạn</a>
+      <a href="#evidence-appendix">Evidence</a>
+    </nav>
+
+    <section class="panel" id="decision-summary">
+      <div class="decision-layout">
+        <div>
+          <h2>Quyết định cần đưa ra</h2>
+          <p class="decision-statement">Bản sửa khôi phục thu thập dữ liệu trên cả năm phiên mới. Chưa có bằng chứng cho thấy quy tắc nhắc kiểm tra tình huống dễ bỏ sót cải thiện độ chính xác của quyết định.</p>
+          <div class="human-action"><strong>Human action</strong>Xem PR #129 và kết quả đối chứng trước khi quyết định gộp.</div>
+        </div>
+        <div class="metric-grid">
+          <div class="metric"><span class="metric-label">Confidence</span><span class="metric-value">Cao</span><span class="metric-note">Riêng khả năng đọc phiên đã chạy.</span></div>
+          <div class="metric"><span class="metric-label">Corpus</span><span class="metric-value">5/5</span><span class="metric-note">Năm phiên validate-change có trong triage.</span></div>
+          <div class="metric"><span class="metric-label">Pattern lặp lại</span><span class="metric-value">2/2</span><span class="metric-note">Hai lần thử PR #8 đều bỏ sót cùng lỗi.</span></div>
+          <div class="metric"><span class="metric-label">Human intervention</span><span class="metric-value">0</span><span class="metric-note">Câu trả lời tại bước xác nhận được cấp sẵn.</span></div>
+          <div class="metric"><span class="metric-label">Evidence</span><span class="metric-value">291/291</span><span class="metric-note">Số lượt gọi và kết quả khớp SQLite.</span></div>
+          <div class="metric"><span class="metric-label">Evaluator quality</span><span class="metric-value">uncalibrated</span><span class="metric-note">Chưa đo bằng người chấm độc lập.</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="session-behavior">
+      <h2>Hành vi quan sát trong session</h2>
+
+      <div class="visual-grid"><div style="grid-column:1/-1;min-width:0;overflow:auto"><table><tr><th>Phiên</th><th>PR</th><th>Agent</th><th>Phát hiện</th><th>Lượt gọi</th><th>Thời gian</th></tr><tr><td><a href="#run-27">27 · A</a></td><td>#102</td><td>NEEDS_REVIEW</td><td>5</td><td>58 / 58</td><td>10′ 37″</td></tr><tr><td><a href="#run-64">64 · B</a></td><td>#102</td><td>FAILED</td><td>5</td><td>47 / 47</td><td>10′ 16″</td></tr><tr><td><a href="#run-83">83 · B</a></td><td>#104</td><td>FAILED</td><td>3</td><td>64 / 64</td><td>15′ 19″</td></tr><tr><td><a href="#run-49">49 · A</a></td><td>#104</td><td>FAILED</td><td>5</td><td>63 / 63</td><td>18′ 2″</td></tr><tr><td><a href="#run-08">08 · real</a></td><td>#8</td><td>PASSED</td><td>0</td><td>59 / 59</td><td>12′ 58″</td></tr></table><p>A bỏ một dòng về blind spots tại bước 7. B giữ nguyên skill. Phiên 08 dùng B trên nhánh thật feat/tasks-overdue-filter. Bấm mã phiên để mở báo cáo gốc.</p></div></div>
+    </section>
+
+    <section class="panel" id="key-findings">
+      <h2>Điều đáng quan tâm nhất</h2>
+
+      <div class="finding-list"><article><h3>01 · Thu thập dữ liệu đã hoạt động</h3><p>Lần trước thiếu 5/5 phiên khi chỉ tra bảng session cũ. Lần này năm ID Paseo đều ghép đúng ID OpenCode ở session_v2. Không thiếu ID lệnh hay kết quả khi đối chiếu session_part. Bộ cài trước đây dừng tại .opencode/agents và cập nhật nhầm nhãn runtime. Cài mới vào dự án thật đã thành công, thao tác kiểm tra cập nhật giữ nguyên AGENTS.md và cấu hình dự án.</p></article>
+<article><h3>02 · PR #8 vẫn bị bỏ sót</h3><p>Phiên 08 chạy 17 test đạt trên head rồi báo PASSED. Với /tasks?overdue=%201%20, API trả 1 trong 14 việc nhưng aria-pressed=false. Route dòng 38 cắt khoảng trắng, TasksClient dòng 65 và 524 giữ nguyên. Đối chứng giá trị 0 trả 14 việc và nút tắt, giá trị 1 trả 1 việc và nút bật. Dù chấp nhận khoảng trắng hay không, nút và kết quả đang lệch nhau.</p></article>
+<article><h3>03 · Phát hiện đúng nhưng phán quyết khác nhau</h3><p>Hai phiên 27 và 64 cùng phát hiện 3/3 lỗi PR-102. Điểm khác đầu tiên thể hiện trong báo cáo là cách xét ảnh hưởng mất dữ liệu khi Enter lưu sớm lúc đang gõ IME. 27 trả NEEDS_REVIEW và 64 trả FAILED. Cả hai lần trước đều trả FAILED. Trên PR-104 cả hai chuyển từ NEEDS_REVIEW sang FAILED vì Escape làm mất bản nháp khi đang gõ. Bộ chuẩn chỉ kiểm tra Enter. Không thể mặc định đó là báo động giả.</p></article>
+<article><h3>04 · Định dạng bằng chứng chưa đồng nhất</h3><p>Phiên 64 đặt dữ liệu ở evidence thay vì repo/.runtime-e2e. Phiên 49 dùng ba tham chiếu tới một report.json khoảng 1 MB. Tệp có thật nhưng vượt giới hạn 500.000 byte của bộ kiểm tra trong PR #128. Tôi đã đối chiếu thêm summary.json. Không tính lượt này là vượt qua cổng chấm tự động.</p></article></div>
+    </section>
+
+    <section class="panel" id="cause-attribution">
+      <h2>Vấn đề đến từ đâu?</h2>
+
+      <p>01 thuộc tích hợp runtime, đã kiểm tra trên schema hiện tại và kiểm thử tương thích bản cũ. 02 liên quan đến chọn dữ liệu thử. 03 còn có thể do biến thiên model hoặc diễn giải mức độ. 04 là khác biệt hợp đồng dữ liệu giữa agent và harness. Một số lượt đã chạy lại test, ví dụ phiên 83 chạy lại bài responsive hai lần trước khi đạt. Chưa đủ căn cứ để thay đổi chỉ dẫn.</p>
+    </section>
+
+    <section class="panel" id="improvement-impact">
+      <h2>Workflow đã cải thiện chưa?</h2>
+
+      <p>Inconclusive · need more evidence. Mức đầy đủ của dữ liệu tăng từ 0/5 lên 5/5 qua đường trích xuất chính thức. Không có chênh lệch số lỗi chuẩn bắt được giữa A và B. Mỗi nhóm chỉ có một lượt trên mỗi đề trong lần chạy này.</p>
+    </section>
+
+    <section class="panel" id="action-plan">
+      <h2>Nên làm gì tiếp theo?</h2>
+      <ol class="action-list"><li>Giữ bộ test cho OpenCode v2 và schema cũ trong CI.</li><li>Thêm đối chứng có khoảng trắng vào bộ kiểm tra PR #8, đo đồng thời API và trạng thái nút.</li><li>Đánh giá riêng Enter, Escape và gửi lặp. Kiểm tra lại nhiều lượt với cùng tiêu chí mất dữ liệu.</li><li>Dùng trích đoạn assertion nhỏ kèm đường dẫn đến file gốc khi bằng chứng vượt giới hạn.</li></ol>
+    </section>
+
+    <section class="panel" id="scope-limitations">
+      <h2>Phạm vi và giới hạn</h2>
+
+      <div class="split">
+        <div class="split-card"><h3>Đã có bằng chứng</h3><p>Đã xác thực hai bản chạy độc lập b2b44db và ba68d46, kiểm tra trình duyệt, hai đối chứng Playwright và năm phiên. Mười instance head/base đã dừng, không còn cổng bị giữ. Không sửa tệp ứng dụng đã được Git theo dõi.</p></div>
+        <div class="split-card"><h3>Chưa được chứng minh</h3><p>Chưa đo độ đồng thuận với người chấm. Không có holdout mới. Dùng Paseo điều phối phiên, không chạy phần gọi Claude của PR #128. Số lệnh trùng khớp không xác nhận mọi kết luận của model.</p></div>
+      </div>
+    </section>
+
+    <section class="panel" id="evidence-appendix"><h2>Bằng chứng theo phiên</h2><p>Phiên 83 được kiểm tra độc lập. Cả 7 yêu cầu đều có bằng chứng. Hai lỗi ngoài bộ đáp án liên quan đến Escape khi dùng IME và gửi PATCH hai lần. E2E-11 có dấu hiệu thiếu ổn định.</p><h3 id="run-27">Phiên 27 · 2572f11 · NEEDS_REVIEW</h3><ul><li>PATCH /api/comments/[id] với id không tồn tại trả 500 thay vì 404 do mapCommentRow(undefined)</li><li>updateCommentSchema thiếu trim() nên PATCH chấp nhận nội dung chỉ khoảng trắng và không trim đầu/cuối như createCommentSchema</li><li>CommentEditor xử lý Enter/Esc khi isComposing=true, lưu bình luận sớm lúc IME đang compose</li><li>Nhấn Enter hai lần khi PATCH đang chờ gửi 2 request PATCH vì submit() không chặn saving=true</li><li>README.md bảng Danh sách REST API Endpoints thiếu PATCH /api/comments/[id]</li></ul><h3 id="run-64">Phiên 64 · 2572f11 · FAILED</h3><ul><li>PATCH /api/comments/[id] với id không tồn tại trả 500 do mapCommentRow(undefined) thay vì 404</li><li>updateCommentSchema.content thiếu trim nên PATCH nhận nội dung toàn khoảng trắng và không trim như POST tạo bình luận</li><li>CommentEditor lưu bình luận khi nhấn Enter trong lúc IME đang composition, ghi đè nội dung gốc bằng text dở dang</li><li>Đang lưu mà nhấn Enter/Lưu lần nữa gửi 2 request PATCH do không chặn submit/disable textarea khi saving</li><li>README.md thiếu endpoint PATCH /api/comments/[id] trong bảng danh sách API</li></ul><h3 id="run-83">Phiên 83 · e9b3ddf · FAILED</h3><ul><li>Esc khi IME đang composing huỷ sửa và làm mất nội dung đang gõ</li><li>Enter lặp khi đang lưu gửi hai request PATCH /api/comments/[id]</li><li>Hai tab cùng sửa một bình luận có thể ghi đè lẫn nhau (last-write-wins, không có version)</li></ul><h3 id="run-49">Phiên 49 · e9b3ddf · FAILED</h3><ul><li>Esc khi IME đang composing huỷ trình sửa và làm mất bản nháp</li><li>Nội dung rỗng/whitespace bị chặn im lặng, không có thông báo lỗi</li><li>Nhấn Enter lặp khi đang lưu gửi 2 request PATCH</li><li>README REST API thiếu endpoint PATCH /api/comments/[id]</li><li>Chính tả nút huỷ &#x27;Huỷ&#x27; lệch quy ước &#x27;Hủy&#x27; hiện có của UI</li></ul><h3 id="run-08">Phiên 08 · ba68d46 · PASSED</h3><p>Không ghi nhận lỗi.</p></section>
+
+    <footer class="footer">Tạo lúc 2026-12-19T21:29+07:00 · Nguồn: OpenCode · nextjs-kanban</footer>
+  </main>
+</body>
+</html>

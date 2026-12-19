@@ -39,3 +39,7 @@ next-env.d.ts
 data/*.db
 data/*.db-wal
 data/*.db-shm
+
+# Local evaluation artifacts
+/.runtime-e2e/
+/docs/evaluation/session-traces/*/
